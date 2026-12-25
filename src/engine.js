@@ -15,7 +15,7 @@ export const profiles = [
   ['全景决策者', 'THE VISIONARY', '你在目标、人心和共识之间，找到了节奏。', '六次选择，三种出发点恰好各占两次。你愿意换位，也不害怕取舍。请相信，这份灵活本身就是你的专业判断。']
 ].map(([name, english, quote, note], id) => ({id, name, english, quote, note, hidden: id >= 6}))
 
-export const hints = ['从照顾个人到改变规则', '为先前的业务决定留一点温度', '让三种出发点均衡出现']
+export const hints = ['从个人到制度', '先经营，再关怀', '三方均衡']
 export const rounds = 6
 export const two = n => String(n).padStart(2, '0')
 
