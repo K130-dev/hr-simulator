@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HR 模拟器 · 本地扫码</title>
+<style>
+* {box-sizing:border-box}
+body {font:16px/1.6 system-ui,sans-serif;margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 20%,#28405d,transparent 50%),#061426;color:#fff;display:grid;place-items:center}
+main {display:flex;align-items:center;justify-content:space-between;gap:7vw;width:min(90%,1120px);padding:48px 0}
+strong {font-size:18px;color:#f2d3a4;letter-spacing:.19em}
+h1 {font-size:clamp(46px,6vw,90px);line-height:1.3;margin:24px 0 18px;letter-spacing:.04em}
+h1 span {color:#f2d3a4}
+p {font-size:clamp(18px,1.6vw,24px);color:#deebf7;margin:0 0 32px}
+a,button {background:#f2d3a4;color:#091526;border:0;border-radius:30px;text-decoration:none;padding:14px 30px;display:inline-block;font-weight:600}
+small {display:block;margin-top:25px;color:#b2c2d6;max-width:32em;font-size:15px}
+section {text-align:center}
+figure {margin:0}
+img {border-radius:16px;width:min(36vw,450px);image-rendering:pixelated}
+figcaption {font-size:18px;letter-spacing:.04em;margin-top:12px}
+button {margin-top:18px;font:inherit;background:#132942;color:#ffdfaf;border:1px solid #ffdfaf80;cursor:pointer;padding:8px 16px}
+@media(max-width:740px) {main {text-align:center;flex-direction:column;padding:28px 0;gap:24px} img {width:min(68vw,330px)} h1{margin:12px 0} p{margin-bottom:16px} small{font-size:14px;margin-top:14px} }
+</style>
+<main>
+<div>
+<strong>HR SIMULATOR</strong>
+<h1><span>HR</span> 模拟器</h1>
+{{if (index . 0).LocalOnly}}
+<p>当前未检测到局域网。<br>可以先在这台电脑上玩。</p>
+<a href="/">电脑开始模拟</a>
+<small>如需手机扫码，请连接 Wi-Fi 后重新启动。</small>
+{{else}}
+<p>手机和电脑连上同一个 Wi-Fi<br>打开相机扫码，开始六次职场抉择。</p>
+<a href="/">在电脑上玩</a>
+<small>请保持启动器窗口开启。若手机无法连接，请核对网络，或在手机浏览器输入二维码下方的网址。结束后关闭启动器即可停止分享。</small>
+{{end}}
+</div>
+{{if not (index . 0).LocalOnly}}
+<section>
+{{range $i,$item:=.}}
+<figure {{if $i}}hidden{{end}}>
+<img src="data:image/png;base64,{{.QR}}" alt="HR 模拟器本地二维码">
+<figcaption>{{.URL}}</figcaption>
+</figure>
+{{end}}
+{{if gt (len .) 1}}
+<button type="button" onclick="change()">换一个网络地址</button>
+<script>
+const list = document.querySelectorAll('figure')
+let n = 0
+function change(){
+  list[n].hidden=true
+  n=(n+1)%list.length
+  list[n].hidden=false
+}
+</script>
+{{end}}
+</section>
+{{end}}
+</main>
+</html>
