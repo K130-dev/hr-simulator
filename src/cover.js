@@ -1,12 +1,13 @@
+import { escapeText, nameLimit, nameScale, playerName } from './player.js'
 import { portrait, team } from './team.js'
 import { icon } from './icons.js'
 import { days, rounds } from './engine.js'
 
-function cast(id, role) {
+function cast(id, role, name) {
   const p=team[id]
   return `<div class="cast" style="--tile:${p.color}">
     ${portrait(id,'large')}
-    <div class="cast-name"><strong>${p.name}</strong><span>${role}</span></div>
+    <div class="cast-name"><strong${id===0?` id="badge-name" dir="auto" style="font-size:${nameScale(name)}em"`:''}>${id===0?escapeText(name):p.name}</strong><span>${role}</span></div>
   </div>`
 }
 
@@ -14,10 +15,11 @@ const spark = className => `<svg class="twinkle ${className}" viewBox="-30 -30 6
   <path d="M0 -27Q2 -3 25 0Q3 3 0 27Q-3 3 -25 0Q-3 -3 0 -27Z" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
 </svg>`
 
-export function titleScreen(game, unlocked, sound) {
+export function titleScreen(game, unlocked, sound, switching) {
   const done=game?.sequence.length || 0
   const complete=done===rounds
-  const pending=done>0 && !complete
+  const pending=game && !complete && !switching && (game.player || done>0)
+  const resume=pending && game.player
   return `
     <nav class="cover-nav" aria-label="游戏菜单">
       <button data-act="gallery">${icon('trophy',23)}结局图鉴<small>${unlocked} / 9</small></button>
@@ -34,26 +36,39 @@ export function titleScreen(game, unlocked, sound) {
       </div>
       <div class="cast-scene" aria-hidden="true">
         <div class="hand">
-          ${cast(1,'CEO')}${cast(8,'Product Manager')}${cast(0,'HRBP')}
+          ${cast(1,'CEO')}${cast(8,'Product Manager')}${cast(0,'HRBP',resume?playerName(game):'YOU')}
         </div>
         <div class="teaser from-boss">裁员名单定了吗？</div>
         <div class="teaser from-staff">我的 A 怎么变 B 了？</div>
         ${spark('spark-a')}${spark('spark-b')}${spark('spark-c')}${spark('spark-d')}
         <svg class="speed-lines" viewBox="0 0 48 56"><path d="m40 11-22-7m17 22L4 29m33 12L18 51" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
       </div>
-      <div class="cover-actions">
-        <button class="play-button" data-act="enter">${icon('play',24)}${complete?'开始新一周':pending?'继续本局':'开始上班'}</button>
-        ${pending?`<div class="resume-line">${days[game.day]} · 已回复 ${done} / ${rounds}<button data-act="restart">重新开始</button></div>`:
-          complete?`<button class="last-report" data-act="result">${icon('history',18)}查看上局画像</button>`:
-          '<div class="game-length">6 次回复，解锁你的 HR 画像</div>'}
-      </div>
+      <form class="cover-actions" id="check-in" novalidate>
+        <div class="punch">
+          ${resume?'':`<label class="name-field">
+            ${icon('profile',23)}
+            <input id="player-name" type="text" placeholder="输入你的名字或昵称" autocomplete="off" enterkeyhint="go"
+              aria-label="你的名字或昵称" aria-describedby="name-hint" spellcheck="false" maxlength="128" required>
+            <small aria-hidden="true"><span id="letter-count">0</span>/${nameLimit}</small>
+          </label>`}
+          <button type="submit" class="play-button" data-act="enter">${icon(resume?'play':'clock',24)}${resume?'继续本局':'打卡上班'}</button>
+        </div>
+        <div id="name-hint" aria-live="polite">
+          <div class="name-error" hidden></div>
+          ${pending?`<div class="resume-line">${days[game.day]} · 已回复 ${done} / ${rounds}<button type="button" data-act="restart">重新开始</button></div>`:
+            complete?`<button type="button" class="last-report" data-act="result">${icon('history',18)}查看上局画像</button>`:
+            switching?`<button type="button" class="last-report" data-act="home">返回原来的进度</button>`:
+            '<div class="game-length">6 次回复，解锁你的专属 HR 画像</div>'}
+        </div>
+      </form>
     </div>`
 }
 
-export function guide() {
-  return `<div class="guide-person">${portrait(0)}<div><b>Jamie Lin</b><p>你是上海办公室的 HRBP。</p></div></div>
-    <p class="intro">周一、周三、周五，各有两位同事找你。先回谁由你决定。点开附件了解情况，再选一句你想回的话。</p>
+export function guide(name) {
+  return `<div class="guide-person">${portrait(0)}<div><b>${escapeText(name||"你的工牌")}</b><p>你是上海办公室的 HRBP。</p></div></div>
+    <p class="intro">输入名字或昵称，打卡上班。周一、周三、周五，各有两位同事找你。先回谁由你决定。点开附件了解情况，再选一句你想回的话。</p>
     <p class="intro">今天回的消息，可能让另一位同事过两天来找你。留意员工信任、高层认可和自己的精力。</p>
-    <p class="intro">回复 6 次就能拿到你的 HR 画像。共 9 种结局，其中 3 种隐藏在不同的选择里。</p>
+    <p class="intro">回复 6 次就能拿到你的 HR 画像。共 9 种结局，其中 3 种是隐藏结局。</p>
+    <p class="intro">名字会印在分享卡上。存档只留在当前浏览器，同一设备上的玩家可以在图鉴里看到之前的名字。</p>
     <button class="primary" data-act="close">知道了</button>`
 }

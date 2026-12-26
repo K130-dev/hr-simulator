@@ -1,3 +1,4 @@
+import { playerName } from './player.js'
 import { evaluate, highlight, two } from './engine.js'
 import { sheet, team } from './team.js'
 
@@ -92,9 +93,21 @@ export async function makePoster(game) {
   c.fillRect(-600,-143,1200,286)
   c.lineWidth=12
   c.strokeRect(-600,-143,1200,286)
-  text('我的 HR 画像',-470,-23,42,'left',font,800,240)
-  text(p.name,470,3,132,'right',font,900,681)
-  text(p.english,470,99,77,'right','Display',900,815)
+  // Print the original player's name on the card, including when viewed in the gallery.
+  const owner=playerName(game)
+  c.font='900 62px '+font
+  const nameWidth=Math.min(660,Math.ceil(c.measureText(owner).width))
+  const sticker=nameWidth+274
+  c.fillStyle=ink
+  c.fillRect(-467,-194,sticker,112)
+  c.fillStyle='#ffdf55'
+  c.fillRect(-476,-203,sticker,112)
+  c.lineWidth=7
+  c.strokeRect(-476,-203,sticker,112)
+  text(owner,-443,-126,62,'left',font,900,nameWidth)
+  text('的 HR 画像',-426+nameWidth,-129,39,'left',font,800,190)
+  text(p.name,470,42,130,'right',font,900,827)
+  text(p.english,470,115,67,'right','Display',900,815)
   c.restore()
 
   text(p.quote,540,1154,47,'center',font,800,962)

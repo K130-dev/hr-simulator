@@ -642,3 +642,44 @@ dialog.result{max-width:min(91vw,825px)}
   #cover{--u:1.10dvh}
   .cover-nav button{font-size:0;width:34px;gap:0}
 }
+
+/* Named time card */
+.punch{display:flex;align-items:stretch;justify-content:center;gap:clamp(12px,calc(1.55 * var(--u)),20px)}
+.name-field{display:flex;align-items:center;gap:11px;background:#fffefb;cursor:text;
+  width:clamp(264px,calc(32 * var(--u)),390px);padding:0 clamp(12px,calc(1.65 * var(--u)),22px);
+  border:var(--stroke) solid var(--black);box-shadow:var(--depth) var(--depth) var(--black);border-radius:clamp(12px,calc(1.4 * var(--u)),18px)}
+.name-field .ico{width:1.45em;height:1.45em;fill:#dfd4ff;stroke-width:1.8}
+.name-field input{flex:1;outline:0;font-size:clamp(16px,calc(1.75 * var(--u)),21px);line-height:1.5;width:100%;font-weight:700}
+.name-field input::placeholder{font-weight:500;color:#7a756f}
+.name-field small{font:600 13px/1.4 Arial,sans-serif;color:#78736d}
+.name-field:focus-within{background:#f8f4ff;outline:3px solid #9477ff;outline-offset:2px}
+.name-field:has([aria-invalid=true]){outline:3px solid #dc4c41}
+.name-field+.play-button{width:clamp(178px,calc(21 * var(--u)),275px);gap:.48em}
+.name-field+.play-button svg{width:1.1em;height:1.1em;stroke-width:2.35}
+.name-error{color:#a6261e;font-size:16px;line-height:1.5;font-weight:700}
+.name-error:not([hidden])~.game-length{display:none}
+#badge-name,.personal-name{white-space:nowrap;text-transform:none;line-height:1.14}
+.me bdi{overflow:hidden;text-overflow:ellipsis}
+.me em{flex:none}
+.guide-person,.collection small,.intro,.report p{overflow-wrap:anywhere}
+@media(max-aspect-ratio:11/10){
+  #cover{--u:min(1vw,.51vh,7.7px);--u:min(1vw,.51dvh,7.7px)}
+  .punch{flex-direction:column;gap:clamp(12px,calc(3.6 * var(--u)),18px)}
+  .name-field,.name-field+.play-button{width:clamp(250px,76vw,358px)}
+  .name-field{height:clamp(48px,calc(13.8 * var(--u)),68px);gap:9px}
+  .name-field .ico{width:22px;height:22px}
+  .name-field small{font-size:12px}
+}
+@media(max-aspect-ratio:11/10) and (max-height:710px){
+  #cover{--u:min(1vw,calc((100dvh - 245px) / 125))}
+  .name-field{height:43px}
+  .name-field+.play-button{height:48px}
+  .punch{gap:10px}
+  .cover-actions{gap:10px}
+}
+@media(min-aspect-ratio:11/10) and (max-height:590px){
+  .name-field{width:234px;padding:0 11px;gap:7px;border-radius:9px}
+  .name-field+.play-button{width:142px}
+  .name-field small{font-size:12px}
+  .name-field .ico{width:20px}
+}

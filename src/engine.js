@@ -54,6 +54,12 @@ export function newGame(recent = [], random = Math.random) {
 }
 
 export function eventAt(game, index) {
+  const scene=sceneAt(game,index)
+  if (!game.player || !scene.greeting.includes('Jamie')) return scene
+  return {...scene, greeting:scene.greeting.replace('Jamie',()=>game.player)}
+}
+
+function sceneAt(game, index) {
   const key = game.layout[index]
   if (key === 'X' || key === 'Y') return singles[game.singles[Number(key === 'Y')]]
   const letter = key.toLowerCase()

@@ -23,5 +23,5 @@ export const team = rows.map(([name, role, dept, bio, color, last], id) => ({
 }))
 export function portrait(id, extra = '') {
   const person = team[id]
-  return `<span class="portrait ${extra}" role="img" aria-label="${person.name}" style="--tile:${person.color};--cx:${id%4};--cy:${Math.floor(id/4)}"><i></i></span>`
+  return `<span class="portrait ${extra}" role="img" aria-label="${id?person.name:'我的头像'}" style="--tile:${person.color};--cx:${id%4};--cy:${Math.floor(id/4)}"><i></i></span>`
 }

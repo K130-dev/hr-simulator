@@ -1,3 +1,4 @@
+import { cleanName, escapeText, letters, nameLimit, nameScale, playerName } from './player.js'
 import { titleScreen, guide } from './cover.js'
 import { metrics, times, days, priorities, hints, profiles, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
 import { team, portrait, sheet } from './team.js'
@@ -32,7 +33,7 @@ function toast(text) {
   timeout=setTimeout(()=>el.classList.remove('show'),2300)
 }
 const btn=(act,svg,label,more='')=>`<button class="iconbtn ${act==='hideInbox'?'mobileonly':''}" title="${label}" aria-label="${label}" data-act="${act}" ${more}>${icon(svg)}</button>`
-const openIcon=(pid, klass='')=>`<button class="face ${klass}" data-act="bio" data-id="${pid}" aria-label="查看 ${team[pid].name} 的档案">${portrait(pid)}</button>`
+const openIcon=(pid, klass='')=>`<button class="face ${klass}" data-act="bio" data-id="${pid}" aria-label="${pid?'查看 '+team[pid].name+' 的档案':'查看我的工牌'}">${portrait(pid)}</button>`
 const active=()=>live(game).find(i=>eventAt(game,i).who===game.contact)
 const unread=()=>live(game).filter(i=>!game.read.includes(i)).length
 const lastIndex=()=>game.sequence[game.sequence.length-1]
@@ -42,12 +43,14 @@ const star=id=>store.favorites.includes(id)
 const count=()=>Object.keys(store.archive).length
 const cover=$('#cover')
 
-function home() {
+let switching=false
+function home(newPlayer=false) {
+  switching=newPlayer
   stopTimers()
   modal.close()
   hidePanel()
   $('#app').hidden=true
-  cover.innerHTML=titleScreen(game,count(),sound)
+  cover.innerHTML=titleScreen(game,count(),sound,switching)
   cover.hidden=false
   cover.scrollTop=0
 }
@@ -59,13 +62,51 @@ function openDesk() {
   switchTo(game.contact)
 }
 
-function start() {
+function start(name) {
   game=newGame(store.recent)
+  game.player=name
   store.recent=[...store.recent.slice(-1),{arcs:game.arcs,singles:game.singles}]
   mode='chats'
   query=''
   openDesk()
 }
+
+function previewBadge(input, submit=false) {
+  const name=cleanName(input.value)
+  const parts=letters(name)
+  const empty=!/[^\p{Cf}\p{M}\s]/u.test(name)
+  const message=parts.length>nameLimit?'名字最多 12 个字':submit && empty?'请先填写名字或昵称':''
+  const badge=$('#badge-name')
+  const display=empty?'YOU':parts.slice(0,nameLimit).join('')
+  badge.textContent=display
+  badge.style.fontSize=nameScale(display)+'em'
+  $('#letter-count').textContent=parts.length
+  $('.name-error').textContent=message
+  $('.name-error').hidden=!message
+  input.setAttribute('aria-invalid',String(!!message))
+  return message?'':name
+}
+
+cover.addEventListener('input',e=>{
+  if(e.target.id==='player-name' && !e.isComposing)previewBadge(e.target)
+})
+cover.addEventListener('compositionend',e=>{
+  if(e.target.id==='player-name')previewBadge(e.target)
+})
+cover.addEventListener('submit',e=>{
+  e.preventDefault()
+  if(cover.hidden||modal.open)return
+  const input=$('#player-name')
+  if(!input)return openDesk()
+  const name=previewBadge(input,true)
+  if(!name)return input.focus()
+  input.blur()
+  // A pre-check-in save can accept a name without replaying its decisions.
+  if(!switching && game && game.sequence.length<6){
+    game.player=name
+    openDesk()
+  } else start(name)
+})
 
 function statusbar() {
   $('#bar').innerHTML=`<div class="brand"><img src="assets/mark.svg" alt="">HR SIMULATOR</div>
@@ -84,7 +125,7 @@ function card(id) {
       <svg class="burst" viewBox="0 0 47 46"><path d="m1 4 24 14M27 1l7 13M4 30l17-1" stroke="#1a1917" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
       ${portrait(id,'large')}
     </div>
-    <div class="nameplate"><strong>${p.name}</strong><small>${p.role}</small></div>
+    <div class="nameplate">${id?`<strong>${p.name}</strong>`:`<strong class="personal-name" dir="auto" style="font-size:${nameScale(playerName(game))}em">${escapeText(playerName(game))}</strong>`}<small>${p.role}</small></div>
     <div class="quote">${p.bio}</div>
   </div>`
 }
@@ -116,7 +157,7 @@ function threadRow(pid) {
   return `<button data-act="thread" data-id="${pid}" class="thread ${chosen?'current':''}" ${chosen?'aria-current="true"':''}>
     ${portrait(pid)}
     <span class="snippet"><span class="line"><strong>${p.name}${star(pid)?icon('star',14):''}</strong><time>${time}</time></span>
-    <span class="line"><span class="preview">${preview}</span>
+    <span class="line"><span class="preview">${escapeText(preview)}</span>
       ${fresh?'<span class="badge">1</span>':pending&&!chosen?'<span class="pending">待回</span>':''}</span></span>
   </button>`
 }
@@ -155,7 +196,7 @@ function inbox() {
     </div>
     <label class="searchbox">${icon('search',18)}<input id="search" autocomplete="off" placeholder="${directory?'搜索同事或部门':'搜索联系人或消息'}" type="search"></label>
     <div id="threads">${sidebarRows()}</div>
-    <button class="me" data-act="bio" data-id="0">${portrait(0)}<span><strong>Jamie Lin <em>我</em></strong><small>HR Business Partner</small></span>${icon('next',19)}</button>`
+    <button class="me" data-act="bio" data-id="0">${portrait(0)}<span><strong><bdi>${escapeText(playerName(game))}</bdi><em>我</em></strong><small>HR Business Partner</small></span>${icon('next',19)}</button>`
   $('#search').value=query
   $('#threads').scrollTop=previous
 }
@@ -192,7 +233,7 @@ function block(i,stage) {
   return `<section id="block${i}">
     <div class="timestamp">${days[Math.floor(i/2)]}　${times[i]}</div>
     ${history}
-    ${row(who,bubble(sc.greeting))}
+    ${row(who,bubble(escapeText(sc.greeting)))}
     ${row(0,bubble(sc.ack))}
     ${row(who,group)}
     ${pending?'':row(0,bubble(sc.options[choice].label,'sent')) + (typing && latest?row(who,writing()):row(who,bubble(sc.options[choice].effect))+delta(i))}
@@ -235,7 +276,7 @@ function replies(stage=3) {
   } else if(live(game).length) {
     const index=live(game)[0],sc=eventAt(game,index)
     html=`<button class="incoming" data-act="thread" data-id="${sc.who}">${portrait(sc.who)}
-      <span class="snippet"><strong>${team[sc.who].name} <em>待回复</em></strong><span class="preview">${sc.greeting}</span></span>${icon('arrow')}</button>`
+      <span class="snippet"><strong>${team[sc.who].name} <em>待回复</em></strong><span class="preview">${escapeText(sc.greeting)}</span></span>${icon('arrow')}</button>`
   } else {
     html=game.day<2?`<button data-act="advance" class="primary">${icon('calendar')}进入${days[game.day+1]} · 查看新消息 ${icon('arrow')}</button>`:
     `<button data-act="result" class="primary">${icon('trophy',24)}查看我的 HR 画像</button>`
@@ -316,7 +357,7 @@ function bio(id) {
     ${id?`<button class="primary" data-act="thread" data-id="${id}">${icon('messages')}查看会话</button>`:journalLinks()}`, 'identity-modal')
 }
 function info() {
-  show('本周状态',`<div class="intro">你是上海办公室的 HRBP，Jamie Lin。周一、周三、周五，每天有两段对话等你回复，先回谁由你决定。</div>
+  show('本周状态',`<div class="intro">${escapeText(playerName(game))}，你是上海办公室的 HRBP。周一、周三、周五，每天有两段对话等你回复，先回谁由你决定。</div>
     ${metrics.map((s,i)=>`<div class="info-row">${icon(symbols[i],26)}<div><b>${s}　${stats(game)[i]}</b>
       <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。','沟通与协调会消耗精力，别忘了你也是员工。'][i]}</p></div></div>`).join('')}
     <p class="intro">数字会随回复变化。六次选择的出发点和两次后续处理，会决定你的职业画像。故事与角色均属虚构。</p>
@@ -336,7 +377,7 @@ function gallery() {
     <div class="collection">${profiles.map(p=>{
       const unlocked=!!store.archive[p.id]
       return `<button class="${unlocked?'earned':''}" data-act="archive" data-id="${p.id}" ${unlocked?'':'disabled'}><b>${two(p.id+1)}</b>
-      <span>${p.hidden&&!unlocked?'隐藏结局':p.name}<small>${unlocked?p.english:p.hidden?hints[p.id-6]:'尚未解锁'}</small></span>
+      <span>${p.hidden&&!unlocked?'隐藏结局':p.name}<small>${unlocked?escapeText(playerName(store.archive[p.id]))+' · 已解锁':p.hidden?hints[p.id-6]:'尚未解锁'}</small></span>
       ${icon(unlocked?'trophy':'lock',20)}</button>`
     }).join('')}</div>`, 'gallery')
 }
@@ -362,10 +403,11 @@ function result(target) {
   const {profile:p,tally,lean}=evaluate(target)
   const [trust,approval,energy]=stats(target)
   const add=energy<28?'这一周你替不少人接下了额外工作，周末记得关掉消息提醒。':trust>78?'团队愿意把难开口的事告诉你，这份信任值得珍惜。':approval>78?'几件棘手的事都按期有了着落，管理层看到了你的判断力。':'辛苦了，给自己也留一段不被工作打扰的时间。'
-  show(p.hidden?'解锁隐藏结局！':'我的 HR 画像',`<div class="report">
-    <div class="poster-slot"><img id="poster" alt="${p.name} 的职业画像卡"></div>
+  const owner=escapeText(playerName(target))
+  show(p.hidden?`${owner} 解锁了隐藏结局！`:`${owner} 的 HR 画像`,`<div class="report">
+    <div class="poster-slot"><img id="poster" alt="${owner} 的职业画像卡 · ${p.name}"></div>
     <div class="report-body"><div class="lean">${lean}</div><h2>${p.name}</h2>
-    <p>${p.note}</p><p>${add}</p>
+    <p>${owner}，${p.note}</p><p>${add}</p>
     <div class="tally">${priorities.map((s,i)=>`<span>${s}<b>${tally[i]}</b></span>`).join('')}</div>
     <button class="details-link" data-act="report-log">${icon('history',17)}回看六次决定</button>
     <button class="primary" data-act="share">${icon('share',19)}保存分享卡</button>
@@ -438,9 +480,8 @@ document.addEventListener('click',async e=>{
   if(!b || b.disabled)return
   const id=Number(b.dataset.id)
   switch(b.dataset.act){
-    case 'enter':if(game && game.sequence.length<6)openDesk();else start();break
     case 'home':home();break
-    case 'guide':show('怎么玩',guide());break
+    case 'guide':show('怎么玩',guide($('#player-name')?cleanName($('#player-name').value):playerName(game)));break
     case 'answer':respond(id);break
     case 'skip':finish();break
     case 'thread':switchTo(id);break
@@ -475,8 +516,8 @@ document.addEventListener('click',async e=>{
     case 'back-result':result(currentReport);break
     case 'share':shareCard();break
     case 'native':try{await navigator.share({files:[poster.file]})}catch(error){if(error.name!=='AbortError')toast('请长按图片保存')};break
-    case 'restart':show('重新开始？','<p class="intro">本局聊天将清空，已解锁的结局会保留。</p><button class="primary" data-act="new">开始新的一周</button><button class="secondary" data-act="close">取消</button>');break
-    case 'new':start();break
+    case 'restart':show('重新开始？','<p class="intro">重新打卡后将开始新的一局，已解锁的结局会保留。</p><button class="primary" data-act="new">返回封面打卡</button><button class="secondary" data-act="close">取消</button>');break
+    case 'new':home(true);break
   }
 })
 home()

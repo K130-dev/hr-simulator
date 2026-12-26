@@ -27,7 +27,12 @@ with sync_playwright() as p:
             page.screenshot(path=qa / f'chat-{width}-{name}.png')
         assert page.locator('#cover').is_visible()
         assert not page.locator('#app').is_visible()
+        name='陈小满' if width==390 else "O'Neil & Co"
+        page.fill('#player-name',name)
+        assert page.locator('#badge-name').text_content()==name
         click('[data-act=enter]')
+        assert page.locator('.bubble').first.inner_text().startswith(name+'，')
+        assert page.locator('.me bdi').text_content()==name
         click('.identity')
         snap('bio')
         click('#dialog [data-act=close]')
@@ -46,6 +51,7 @@ with sync_playwright() as p:
             click('.incoming' if i%2==0 else '[data-act=advance]' if i<5 else '[data-act=result]')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         assert page.locator('.report h2').text_content()==('逆风撑伞人' if width==390 else '员工守护者')
+        assert name in page.locator('#modal-title').inner_text()
         snap('result')
         click('[data-act=share]')
         snap('share')
@@ -61,18 +67,26 @@ with sync_playwright() as p:
         click('#dialog [data-act=close]')
         click('[data-act=menu]')
         click('#dialog [data-act=home]')
-        assert '开始新一周' in page.locator('.play-button').inner_text()
+        assert '打卡上班' in page.locator('.play-button').inner_text()
+        assert page.input_value('#player-name')==''
         click('#cover [data-act=result]')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         click('[data-act=new]')
+        assert page.input_value('#player-name')==''
+        page.fill('#player-name','换位玩家')
+        click('[data-act=enter]')
+        assert page.locator('.me bdi').text_content()=='换位玩家'
         assert page.locator('.reply-title span').inner_text() == '决策 1 / 6'
         click('[data-act=menu]')
         click('#dialog [data-act=gallery]')
         assert page.locator('.earned').count()==1
+        assert name in page.locator('.earned').inner_text()
         snap('collection')
         click('.earned')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         assert page.locator('#dialog .secondary').text_content()=='继续本局'
+        assert name in page.locator('#modal-title').inner_text()
+        assert page.locator('#poster').get_attribute('src')==png
         print(width, '6 choices, poster and replay OK, requests:',requests, 'errors:',errors,flush=True)
         assert not set(requests).intersection({'http','https'}) and not errors
         page.close()

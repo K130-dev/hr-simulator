@@ -43,8 +43,21 @@ with sync_playwright() as pw:
     assert p.locator('.collection button').count()==9
     close()
     p.set_viewport_size({'width':390,'height':844})
+    p.fill('#player-name','   ')
     tap('[data-act=enter]')
+    assert p.locator('.name-error').is_visible()
+    assert not p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")
+    p.fill('#player-name','1234567890abc')
+    tap('[data-act=enter]')
+    assert p.locator('.name-error').is_visible()
+    p.fill('#player-name','  陈小满  ')
+    assert p.locator('#badge-name').inner_text()=='陈小满'
+    p.locator('#player-name').press('Enter')
     assert p.locator('.option').count()==3
+    assert '陈小满' in p.locator('.bubble').first.inner_text()
+    tap('.mine .face')
+    assert p.locator('.personal-name').inner_text()=='陈小满'
+    close()
     for w,h in sizes:
         p.set_viewport_size({'width':w,'height':h})
         p.wait_for_timeout(200)
@@ -86,6 +99,7 @@ with sync_playwright() as pw:
     saved=p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")
     p.reload()
     assert '继续本局' in p.locator('#cover [data-act=enter]').inner_text()
+    assert p.locator('#badge-name').inner_text()=='陈小满'
     snap('cover-resume')
     p.keyboard.press('b')
     tap('#cover [data-act=restart]')
@@ -115,7 +129,11 @@ with sync_playwright() as pw:
     tap('[data-act=settings]')
     tap('#dialog [data-act=restart]')
     tap('#dialog [data-act=new]')
+    p.fill('#player-name','<em>Lee</em>')
+    tap('[data-act=enter]')
     p.locator('.option').first.wait_for()
+    assert p.locator('.me bdi').text_content()=='<em>Lee</em>'
+    assert p.locator('.me bdi em,.bubble em').count()==0
     tap('.option')
     p.locator('.incoming').wait_for()
     tap('.incoming')
