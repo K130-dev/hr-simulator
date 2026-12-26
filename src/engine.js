@@ -28,17 +28,28 @@ function shuffle(values, random) {
   return result
 }
 
+export const times = ['09:12', '09:10', '10:24', '10:21', '15:40', '15:37']
+export const days = ['周一','周三','周五']
+export const metrics = ['员工信任','高层认可','个人精力']
+export const start = [64, 65, 86]
+
 export function newGame(recent = [], random = Math.random) {
-  const pickTwo = (items, key) => {
-    const used = new Set(recent.slice(-2).flatMap(game => game[key]))
-    return shuffle(items.map((_, i) => i).filter(i => !used.has(i)), random).slice(0, 2)
+  const candidates = (items, field) => {
+    const old = new Set(recent.slice(-2).flatMap(x=>x[field]))
+    return shuffle(items.map((_,i)=>i).filter(i=>!old.has(i)), random)
   }
-  const layout = random() < 0.5 ? 'aXbAYB' : 'abXAYB'
+  const pool = candidates(arcs,'arcs')
+  const a = pool[0]
+  // Both incoming chats for the same day must belong to separate people.
+  const b = pool.find(n=> n !== a && !arcs[a].branches.some(x=>x.who === arcs[n].opening.who))
+  const extras = candidates(singles,'singles')
+  const x = extras.find(n=>singles[n].who !== arcs[a].opening.who)
+  const y = extras.find(n=>n !== x && singles[n].who!==singles[x].who && !arcs[b].branches.some(v=>v.who===singles[n].who))
   return {
-    arcs: pickTwo(arcs, 'arcs'),
-    singles: pickTwo(singles, 'singles'),
-    layout, orders: Array.from(layout, () => shuffle([0, 1, 2], random)),
-    answers: []
+    arcs:[a,b], singles:[x,y], layout:'aXAbBY',
+    orders:Array.from({length:rounds},()=>shuffle([0,1,2],random)),
+    answers:Array(rounds).fill(null), sequence:[], read:[], openedFiles:[],
+    contact:arcs[a].opening.who, day:0
   }
 }
 
@@ -54,7 +65,7 @@ export function eventAt(game, index) {
 
 export function evaluate(game) {
   const { answers, layout } = game
-  if (answers.length !== rounds) throw new Error('请先完成所有决策')
+  if (answers.length !== rounds || answers.includes(null)) throw new Error('请先完成所有决策')
   const tally = priorities.map((_, i) => answers.filter(v => v === i).length)
   const [org, people, shared] = tally
   const bothArcs = (from, to) => ['a', 'b'].every(k =>
@@ -72,15 +83,55 @@ export function evaluate(game) {
 }
 
 export function decisions(game) {
-  return game.answers.map((choice, index) => {
-    const scene = eventAt(game, index)
-    return { title: scene.title, choice, ...scene.options[choice] }
+  return game.sequence.map(index => {
+    const choice=game.answers[index]
+    const scene=eventAt(game,index)
+    return { index, who:scene.who, title:scene.title, choice, ...scene.options[choice] }
   })
 }
 
-// A decision from a follow-up gives the player a concrete memory of this run.
 export function highlight(game) {
-  const { tally } = evaluate(game)
-  const history = decisions(game)
-  return [history[5], history[3], ...history].find(row => tally[row.choice] === Math.max(...tally))
+  const {tally,profile}=evaluate(game)
+  const log=decisions(game).reverse()
+  // A story-driven ending should quote the follow-up that earned it.
+  const linked=row=>game.layout[row.index]==='B'||game.layout[row.index]==='A'
+  if(profile.id===6||profile.id===7) return log.find(linked)
+  const relevant=log.filter(row=>tally[row.choice]===Math.max(...tally))
+  return relevant.find(linked) || relevant[0]
+}
+
+// Initiative has a cost. Complex cases consume more energy, even for the same priority.
+export function changes(game,index) {
+  const scene=eventAt(game,index)
+  const choice=game.answers[index]
+  const [trust,approval,effort]=[[ -5,9,3 ],[10,-4,7],[5,4,11]][choice]
+  const strain=scene.options[choice].cost
+  const weight=scene.file?2:0
+  return [trust+(choice===1?weight:0), approval+(choice===0?weight:0), -effort-strain-weight]
+}
+
+export function stats(game) {
+  return game.sequence.reduce((values,index)=>{
+    const delta=changes(game,index)
+    return values.map((v,k)=>Math.max(0,Math.min(100,v+delta[k])))
+  },start)
+}
+
+export function answer(game,index,choice) {
+  if (![0,1,2].includes(choice) || Math.floor(index/2)!==game.day ||
+    game.answers[index]!==null || eventAt(game,index).who!==game.contact) return false
+  game.answers[index]=choice
+  game.sequence.push(index)
+  return true
+}
+
+export function live(game) {
+  return [game.day*2,game.day*2+1].filter(i=>game.answers[i]===null)
+}
+
+export function advance(game) {
+  if(live(game).length || game.day===2) return false
+  game.day+=1
+  game.contact=eventAt(game,game.day*2).who
+  return true
 }

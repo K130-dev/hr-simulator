@@ -1,7 +1,7 @@
 {
   "name": "hr-simulator",
-  "version": "1.0.0",
-  "description": "HR 模拟器 · 年终特别版",
+  "version": "2.0.0-demo.1",
+  "description": "HR Simulator · 聊天体验版",
   "type": "module",
   "private": true,
   "scripts": {

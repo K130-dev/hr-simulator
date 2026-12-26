@@ -1,349 +1,445 @@
-import { priorities, hints, profiles, two, newGame, eventAt, decisions, evaluate, rounds } from './engine.js'
+import { metrics, times, days, priorities, hints, profiles, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
+import { team, portrait, sheet } from './team.js'
 import { icon } from './icons.js'
 import { makePoster } from './poster.js'
 
-const $ = selector => document.querySelector(selector)
-const root = $('#game')
+const $ = q => document.querySelector(q)
+document.documentElement.style.setProperty('--sheet', 'url("' + new URL(sheet, document.baseURI).href + '")')
 const modal = $('#dialog')
-const top = $('#top')
-// Older embedded browsers may implement <dialog> without the modal methods.
-if (!modal.showModal) {
-  modal.showModal = () => {
-    modal.open = true
-    modal.setAttribute('open', '')
-    document.body.classList.add('dialog-open')
-  }
-  modal.close = () => {
-    modal.open = false
-    modal.removeAttribute('open')
-    document.body.classList.remove('dialog-open')
-    modal.dispatchEvent(new Event('close'))
-  }
-}
-const key = 'hr-simulator:v1'
-const music = new Audio()
-music.loop = true
-music.preload = 'none'
-music.src = 'assets/office.mp3'
-let sound = false
-let poster, generation = 0
-let page = 'home', current, toastTimer, returnFocus
-let state = { unlocked: {}, recent: [], active: null }
+const key='orbit.hr.chat.v2'
+const symbols=['heart','approval','energy']
+const audio=new Audio()
+audio.preload='none'
+audio.loop=true
+audio.src='assets/office.mp3'
+let sound=false, timeout, animation, typing=false, mode='chats', query='', currentReport, poster, token=0
+let store={archive:{},recent:[],favorites:[],fast:false}
 try {
-  const saved = JSON.parse(localStorage.getItem(key))
-  if (saved?.unlocked && Array.isArray(saved.recent)) state = saved
-} catch { /* In a private webview, keep playing in memory. */ }
-
+  const data=JSON.parse(localStorage.getItem(key))
+  if(data?.game && data.archive) store=data
+} catch {}
+let game=store.game
 function save() {
-  try { localStorage.setItem(key, JSON.stringify(state)) }
-  catch { toast('当前浏览器仅在本页保留进度') }
+  store.game=game
+  try {localStorage.setItem(key,JSON.stringify(store))} catch {}
 }
-
-function toast(message) {
-  clearTimeout(toastTimer)
-  const messageBox = $('#toast')
-  if (modal.open) modal.append(messageBox)
-  messageBox.textContent = message
-  $('#toast').classList.add('visible')
-  toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 2700)
+function toast(text) {
+  clearTimeout(timeout)
+  const el=$('#toast')
+  el.textContent=text
+  el.classList.add('show')
+  timeout=setTimeout(()=>el.classList.remove('show'),2300)
 }
-
-function soundButton() {
-  const button = $('#audio')
-  button.innerHTML = icon(sound ? 'audio' : 'muted', 19)
-  button.setAttribute('aria-pressed', sound)
-  button.setAttribute('aria-label', sound ? '关闭音乐' : '开启音乐')
-  button.title = button.getAttribute('aria-label')
-}
-
-async function playMusic() {
-  try { await music.play() }
-  catch {
-    if (!sound || document.hidden) return
-    sound = false
-    soundButton()
-    toast('音乐加载失败，可再次点击开启')
-  }
-}
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) music.pause()
-  else if (sound) playMusic()
-})
-
-function header() {
-  top.innerHTML = `
-    ${page === 'home'
-      ? '<div class="brand"><img width="40" height="40" src="assets/mark.svg" alt="">HR SIMULATOR</div>'
-      : `<button data-act="home" class="back">${icon('home')} ${page === 'play' ? '退出模拟' : '返回首页'}</button>`}
-    <nav>
-      <button data-act="gallery" class="glass gallery-trigger">${icon('book',19)}结局图鉴</button>
-      <button id="audio" class="glass circle" data-act="sound"></button>
-    </nav>`
-  soundButton()
-}
-
-function switchPage(next, content) {
-  if (modal.open) modal.close()
-  page = next
-  document.body.dataset.page = next
-  header()
-  root.innerHTML = content
-  window.scrollTo(0, 0)
-  root.focus({ preventScroll:true })
-}
-
-function home() {
-  generation++
-  poster = null
-  current = null
-  switchPage('home', `
-    <section class="intro">
-      <div class="heading">
-        <div class="eyebrow"><i></i>年终派对特别版</div>
-        <h1><span>HR</span> 模拟器</h1>
-        <p>在公司与员工之间，你会如何抉择？</p>
-      </div>
-      <div class="launch">
-        <div class="meta">
-          <span>${icon('timer')}约 2 分钟</span>
-          <span>${icon('layers')}6 次决策</span>
-          <span>${icon('gem')}9 种结局</span>
-        </div>
-        <div class="actions">
-          <button class="primary begin" data-act="start">${icon('play',21)}${state.active ? '继续模拟' : '开始模拟'} </button>
-          <button class="text-button help" data-act="help">${icon('help',19)} 玩法说明</button>
-        </div>
-      </div>
-    </section>`)
-}
-
+const btn=(act,svg,label,more='')=>`<button class="iconbtn ${act==='hideInbox'?'mobileonly':''}" title="${label}" aria-label="${label}" data-act="${act}" ${more}>${icon(svg)}</button>`
+const openIcon=(pid, klass='')=>`<button class="face ${klass}" data-act="bio" data-id="${pid}" aria-label="查看 ${team[pid].name} 的档案">${portrait(pid)}</button>`
+const active=()=>live(game).find(i=>eventAt(game,i).who===game.contact)
+const unread=()=>live(game).filter(i=>!game.read.includes(i)).length
+const lastIndex=()=>game.sequence[game.sequence.length-1]
+const delivered=()=>Array.from({length:(game.day+1)*2},(_,i)=>i)
+const threads=pid=>delivered().filter(i=>eventAt(game,i).who===pid)
+const star=id=>store.favorites.includes(id)
+const count=()=>Object.keys(store.archive).length
 function start() {
-  if (!state.active) {
-    const game = newGame(state.recent)
-    state.active = game
-    state.recent = [...state.recent.slice(-1), { arcs:game.arcs, singles:game.singles }]
-    save()
-  }
-  current = state.active
-  play()
+  game=newGame(store.recent)
+  store.recent=[...store.recent.slice(-1),{arcs:game.arcs,singles:game.singles}]
+  mode='chats'
+  query=''
+  switchTo(game.contact)
 }
 
-function play() {
-  const { answers, pending, orders } = current
-  const index = answers.length - Number(!!pending)
-  const scene = eventAt(current, index)
-  const chosen = scene.options[answers[index]]
-  const abcs = orders[index]
-  // Move the four photographic quadrants as one sheet to avoid network requests between turns.
-  let photo = -1
-  for (let n = 0; n <= index; n++) {
-    const requested = eventAt(current, n).photo
-    photo = photo === requested ? (photo + 1 + n % 3) % 4 : requested
-  }
-  $('#scenery').dataset.scene = photo
-  const follow = scene.follows ? `<span class="follow">${icon('history',15)} 第 ${two(scene.source+1)} 幕后续</span>` : ''
-  const content = `
-    <article class="case">
-      <div class="round">
-        <span><b>${two(index+1)}</b> / 06</span>
-        <div class="segments">${Array.from({length:rounds},(_, n)=>`<i class="${n <= index ? 'lit' : ''}"></i>`).join('')}</div>
-      </div>
-      <div class="topic">${scene.topic} ${follow}</div>
-      <h2>${scene.title}</h2>
-      <p class="prompt">${scene.text}</p>
-      ${chosen ? `
-        <section class="feedback">
-          <div class="picked">${icon('tick',20)}${chosen.label}</div>
-          <p>${chosen.effect}</p>
-          <button class="primary advance" data-act="advance">${index === rounds - 1 ? '查看我的结局' : '下一幕'} </button>
-        </section>`
-        : `<div class="options">${abcs.map((order, i) => `
-          <button class="option" data-act="choose" data-index="${order}">
-            <span>${'ABC'[i]}</span><b>${scene.options[order].label}</b>
-          </button>`).join('')}</div>`}
-    </article>`
-  if (page === 'play' && pending) {
-    root.innerHTML = content
-    root.focus({preventScroll: true})
-    const btn = $('.advance')
-    if (btn.getBoundingClientRect().bottom > window.innerHeight) btn.scrollIntoView({block:'end'})
-  } else switchPage('play', content)
+function statusbar() {
+  $('#bar').innerHTML=`<div class="brand"><img src="assets/mark.svg" alt="">HR SIMULATOR</div>
+    <button class="meters" data-act="status" aria-label="查看本局状态">
+    ${stats(game).map((n,i)=>`<span class="stat ${symbols[i]}">${icon(symbols[i],26)}<span class="statbody">
+        <span class="metric">${metrics[i]} <b>${n}</b></span>
+        <span class="track"><i style="width:${n}%"></i></span></span></span>`).join('')}
+    </button>
+    <div class="tools">${btn('audio',sound?'speaker':'mute',sound?'关闭音乐':'开启音乐')}${btn('settings','settings','游戏设置')}</div>`
 }
 
-function advance() {
-  current.pending = false
-  if (current.answers.length === rounds) {
-    const { profile } = evaluate(current)
-    state.unlocked[profile.id] = current
-    state.active = null
-    save()
-    result(current)
+function card(id) {
+  const p=team[id]
+  return `<div class="personcard" style="--tile:${p.color}">
+    <div class="canvas"><i class="flare bigstar">✦</i><i class="flare littlestar">✦</i>
+      <svg class="burst" viewBox="0 0 47 46"><path d="m1 4 24 14M27 1l7 13M4 30l17-1" stroke="#1a1917" fill="none" stroke-width="4" stroke-linecap="round"/></svg>
+      ${portrait(id,'large')}
+    </div>
+    <div class="nameplate"><strong>${p.name}</strong><small>${p.role}</small></div>
+    <div class="quote">${p.bio}</div>
+  </div>`
+}
+function journalLinks() {
+  return `<div class="journal">
+    <button data-act="review">${icon('history',22)}决策记录 ${icon('next',17)}</button>
+    <button data-act="gallery">${icon('trophy',23)}结局图鉴 <small>${count()} / 9</small>${icon('next',17)}</button>
+  </div>`
+}
+function progress() {
+  return `<div class="week"><div class="line"><strong>本周进度</strong><small>${game.sequence.length} / 6</small></div>
+    <div class="blocks">${game.answers.map((c,i)=>`<i class="${c!==null?'done':Math.floor(i/2)===game.day?'today':''}"></i>`).join('')}</div>
+    <div class="dates">${days.map((d,i)=>`<span class="${game.day===i?'here':''}">${d}</span>`).join('')}</div></div>`
+}
+function details() {
+  const id=game.contact
+  $('#desk').innerHTML=`<div class="desktitle">${icon('profile',23)}人物档案</div>
+    <button class="focuscard" data-act="bio" data-id="${id}">${card(id)}</button>
+    ${progress()}${journalLinks()}`
+}
+function threadRow(pid) {
+  const p=team[pid], indexes=threads(pid)
+  const i=indexes[indexes.length-1], sc=i!==undefined && eventAt(game,i)
+  const pending=!!sc && game.answers[i]===null
+  const fresh=pending && !game.read.includes(i)
+  const preview=sc?(pending?(fresh?sc.greeting:sc.ask):sc.options[game.answers[i]].effect):p.last
+  const time=sc?(Math.floor(i/2)===game.day?times[i]:days[Math.floor(i/2)]):'上周五'
+  const chosen=pid===game.contact
+  return `<button data-act="thread" data-id="${pid}" class="thread ${chosen?'current':''}" ${chosen?'aria-current="true"':''}>
+    ${portrait(pid)}
+    <span class="snippet"><span class="line"><strong>${p.name}${star(pid)?icon('star',14):''}</strong><time>${time}</time></span>
+    <span class="line"><span class="preview">${preview}</span>
+      ${fresh?'<span class="badge">1</span>':pending&&!chosen?'<span class="pending">待回</span>':''}</span></span>
+  </button>`
+}
+function conversationIds() {
+  const current=[game.day*2,game.day*2+1]
+  const activeIds=current.map(i=>eventAt(game,i).who)
+  const older=game.sequence.slice().reverse().map(i=>eventAt(game,i).who)
+  const other=[5,9,3,4,2,11,1,7,8,13,10,15]
+  const ids=[...new Set([...activeIds,...store.favorites,...older,...other])]
+  const listed=ids.slice(0,Math.max(8,new Set([...activeIds,...store.favorites,...older]).size))
+  if (!listed.includes(game.contact)) listed.splice(2,0,game.contact)
+  return listed
+}
+function sidebarRows() {
+  const input=query.trim().toLowerCase()
+  const list = mode==='directory'||input ? team.slice(1).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>p.id) : conversationIds()
+  const matches=list.filter(id=>{
+    const p=team[id]
+    const log=threads(id).map(i=>{
+      const sc=eventAt(game,i)
+      return [sc.greeting,sc.title,sc.situation,sc.ask,sc.options[game.answers[i]]?.label,sc.options[game.answers[i]]?.effect].join(' ')
+    }).join(' ')
+    return [p.dept,p.role,p.name,p.last,log].join(' ').toLowerCase().includes(input)
+  })
+  if (!matches.length) return '<p class="empty">没有找到匹配的会话</p>'
+  return matches.map(id=>mode==='directory'?`
+    <button class="thread" data-act="bio" data-id="${id}">${portrait(id)}<span class="snippet"><strong>${team[id].name}</strong><span class="preview">${team[id].role}</span></span></button>`:threadRow(id)).join('')
+}
+function inbox() {
+  const directory=mode==='directory', n=unread()
+  const previous=$('#threads')?.scrollTop || 0
+  $('#inbox').innerHTML=`
+    <div class="side-title">
+      <h2>${directory?'通讯录':'消息'} ${n&&!directory?`<span class="badge">${n}</span>`:''}</h2>
+      <div>${btn('directory',directory?'messages':'people',directory?'返回消息':'通讯录')}${btn('hideInbox','close','关闭消息')}</div>
+    </div>
+    <label class="searchbox">${icon('search',18)}<input id="search" autocomplete="off" placeholder="${directory?'搜索同事或部门':'搜索联系人或消息'}" type="search"></label>
+    <div id="threads">${sidebarRows()}</div>
+    <button class="me" data-act="bio" data-id="0">${portrait(0)}<span><strong>Jamie Lin <em>我</em></strong><small>HR Business Partner</small></span>${icon('next',19)}</button>`
+  $('#search').value=query
+  $('#threads').scrollTop=previous
+}
+function contactHeader() {
+  const p=team[game.contact],n=unread()
+  $('#contact').innerHTML=`
+    <button data-act="inbox" class="mobileonly iconbtn inbox-toggle" aria-label="打开消息">${icon('left',24)}${n?`<span class="badge">${n}</span>`:''}</button>
+    <button data-act="bio" data-id="${p.id}" class="identity">${portrait(p.id)}
+      <span><strong>${p.name}<i class="online"></i></strong><small>${p.role}</small></span></button>
+    <div class="thread-tools">${btn('favorite','star',star(p.id)?'取消星标':'星标联系人',`aria-pressed="${star(p.id)}"`)}
+      ${btn('menu','dot','会话与游戏菜单')}</div>`
+}
+function fileTile(file,index) {
+  const pdf=file.filename.endsWith('pdf')
+  return `<button data-act="file" data-id="${index}" class="attachment">
+    <span class="sheet ${pdf?'pdf':''}">${pdf?'PDF':'X'}</span>
+    <span><strong>${file.filename}</strong><small>${pdf?'PDF':'Excel'} · ${game.openedFiles.includes(index)?'已查看':'点击查看'}</small></span>
+    ${icon('next',17)}</button>`
+}
+const bubble=(s,klass='')=>`<div class="bubble ${klass}">${s}</div>`
+const row=(id,content)=>`<div class="message ${!id?'mine':''}">${openIcon(id)}<div class="stack">${content}</div></div>`
+const writing=()=>bubble('<span class="typing"><i></i><i></i><i></i></span>')
+function delta(index) {
+  return `<div class="changes">${changes(game,index).map((n,i)=>`<span>${icon(symbols[i],17)} ${n>0?'+':''}${n}</span>`).join('')}</div>`
+}
+
+function block(i,stage) {
+  const sc=eventAt(game,i),who=sc.who
+  const choice=game.answers[i]
+  const pending=choice===null
+  const latest=lastIndex()===i
+  const history=sc.follows?`<button data-act="linked" data-id="${sc.source}" class="linked">${icon('history',14)}关联对话 · ${sc.follows}</button>`:''
+  const group=(stage>=1?bubble(sc.situation):'')+(stage>=2 && sc.file ? fileTile(sc.file,i):'')+(stage>=3?bubble(sc.ask):writing())
+  return `<section id="block${i}">
+    <div class="timestamp">${days[Math.floor(i/2)]}　${times[i]}</div>
+    ${history}
+    ${row(who,bubble(sc.greeting))}
+    ${row(0,bubble(sc.ack))}
+    ${row(who,group)}
+    ${pending?'':row(0,bubble(sc.options[choice].label,'sent')) + (typing && latest?row(who,writing()):row(who,bubble(sc.options[choice].effect))+delta(i))}
+  </section>`
+}
+
+function messages(stage=3,scroll=true) {
+  const pid=game.contact
+  const indices=threads(pid)
+  const html=indices.map(i=>block(i,i===active()?stage:3)).join('')
+  $('#conversation').innerHTML=html || `<div class="timestamp">上周五</div>${row(pid,bubble(team[pid].last))}`
+  if(scroll) bottom()
+}
+function bottom() {
+  const box=$('#scroll')
+  following=true
+  box.scrollTop=box.scrollHeight
+}
+// Re-pin after the viewport or font metrics change, unless the reader scrolled back.
+let following=true
+$('#scroll').addEventListener('scroll',()=>{
+  const el=$('#scroll')
+  following=el.scrollHeight-el.scrollTop-el.clientHeight<18
+})
+if ('ResizeObserver' in window) {
+  const observer=new ResizeObserver(()=>{ if(following) bottom() })
+  observer.observe($('#scroll'))
+  observer.observe($('#conversation'))
+}
+function replies(stage=3) {
+  const i=active()
+  let html
+  if (typing || stage<3) {
+    html=`<div class="waiting">${portrait(game.contact)}${team[game.contact].first} 正在输入… <button data-act="skip">跳过</button></div>`
+  } else if (i!==undefined) {
+    const sc=eventAt(game,i)
+    html=`<div class="reply-title"><strong>${icon('reply',18)}选择回复</strong><span>决策 ${game.sequence.length+1} / 6</span></div>
+      <div class="options">${game.orders[i].map((choice,pos)=>`
+        <button class="option" data-act="answer" data-id="${choice}"><b>${'ABC'[pos]}</b><span>${sc.options[choice].label}</span>${icon('send',18)}</button>`).join('')}</div>`
+  } else if(live(game).length) {
+    const index=live(game)[0],sc=eventAt(game,index)
+    html=`<button class="incoming" data-act="thread" data-id="${sc.who}">${portrait(sc.who)}
+      <span class="snippet"><strong>${team[sc.who].name} <em>待回复</em></strong><span class="preview">${sc.greeting}</span></span>${icon('arrow')}</button>`
   } else {
-    save()
-    play()
+    html=game.day<2?`<button data-act="advance" class="primary">${icon('calendar')}进入${days[game.day+1]} · 查看新消息 ${icon('arrow')}</button>`:
+    `<button data-act="result" class="primary">${icon('trophy',24)}查看我的 HR 画像</button>`
   }
+  $('#composer').className=i!==undefined&&stage===3&&!typing?'deciding':''
+  $('#composer').innerHTML=html
 }
 
-function show(title, content, type = '') {
-  if (!modal.open) returnFocus = document.activeElement
-  if (modal.contains($('#toast'))) document.body.append($('#toast'))
-  modal.className = type
-  modal.innerHTML = `
-    <div class="dialog-head">
-      <h2 id="modal-title">${title}</h2>
-      <button data-act="close" class="circle" aria-label="关闭">${icon('close',22)}</button>
-    </div>${content}`
-  if (!modal.open) modal.showModal()
-  modal.scrollTop = 0
+function paint(stage=3) {
+  statusbar()
+  inbox()
+  contactHeader()
+  details()
+  replies(stage)
+  messages(stage)
 }
-modal.addEventListener('close', () => {
-  if (modal.contains($('#toast'))) document.body.append($('#toast'))
-  if (returnFocus?.isConnected) returnFocus.focus({preventScroll:true})
-})
-modal.addEventListener('click', e => {
-  if (e.target !== modal) return
-  const rect = modal.getBoundingClientRect()
-  if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) modal.close()
-})
-
-function instructions() {
-  show('玩法说明', `
-    <div class="instructions">
-      <p>年终将至，你是这家公司的 HR。每一幕都要在三种做法中选一种，做出的决定将影响后续剧情。</p>
-      <ol>
-        <li><strong>六次选择，约两分钟</strong>每局随机抽取职场事件，部分事件会带着上次决定的影响再次出现。</li>
-        <li><strong>看见你的决策倾向</strong>组织目标、员工感受、双方共益，没有标准答案。完成后可查看回顾，保存个人画像。</li>
-        <li><strong>收集九种结局</strong>包含三个隐藏结局。进度和图鉴保存在当前浏览器，返回首页可继续。</li>
-      </ol>
-      <small>情景均为虚构，结果仅供交流，不作为专业测评或用工建议。</small>
-      <button class="primary" data-act="start">${state.active ? '继续模拟' : '开始模拟'} </button>
-    </div>`)
+function stopTimers(){
+  clearTimeout(animation)
+  typing=false
+}
+const slow=()=>!store.fast && !matchMedia('(prefers-reduced-motion: reduce)').matches
+function switchTo(pid) {
+  stopTimers()
+  modal.close()
+  hidePanel()
+  game.contact=pid
+  const i=active()
+  const fresh=i!==undefined && !game.read.includes(i)
+  if(fresh)game.read.push(i)
+  save()
+  mode='chats'
+  query=''
+  let stage=fresh&&slow()?0:3
+  paint(stage)
+  $('#threads .current')?.scrollIntoView({block:'nearest'})
+  function step() {
+    stage++
+    if(stage===2&&!eventAt(game,i).file)stage++
+    replies(stage)
+    messages(stage)
+    if(stage<3) animation=setTimeout(step,430)
+  }
+  if(stage<3) animation=setTimeout(step,410)
+}
+function respond(choice) {
+  const i=active()
+  if(i===undefined||typing||!answer(game,i,choice)) return
+  if(game.sequence.length===6) {
+    const {profile}=evaluate(game)
+    store.archive[profile.id]=JSON.parse(JSON.stringify(game))
+  }
+  save()
+  typing=slow()
+  replies()
+  messages()
+  if(typing) animation=setTimeout(finish,800)
+  else finish()
+}
+function finish() {
+  stopTimers()
+  paint()
 }
 
+function hidePanel() {
+  document.body.classList.remove('show-inbox','show-desk')
+}
+function show(title,body,kind='') {
+  hidePanel()
+  modal.className=kind
+  modal.innerHTML=`<div class="modal-title"><h2 id="modal-title">${title}</h2>${btn('close','close','关闭')}</div>${body}`
+  if(!modal.open) modal.showModal()
+  modal.scrollTop=0
+}
+function bio(id) {
+  const p=team[id]
+  show(id?'同事档案':'我的工牌',`${card(id)}
+    <div class="dept">${p.dept}　·　Shanghai</div>
+    ${id?`<button class="primary" data-act="thread" data-id="${id}">${icon('messages')}查看会话</button>`:journalLinks()}`, 'identity-modal')
+}
+function info() {
+  show('本周状态',`<div class="intro">你是上海办公室的 HRBP，Jamie Lin。周一、周三、周五，每天有两段对话等你回复，先回谁由你决定。</div>
+    ${metrics.map((s,i)=>`<div class="info-row">${icon(symbols[i],26)}<div><b>${s}　${stats(game)[i]}</b>
+      <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。','沟通与协调会消耗精力，别忘了你也是员工。'][i]}</p></div></div>`).join('')}
+    <p class="intro">数字会随回复变化。六次选择的出发点和两次后续处理，会决定你的职业画像。故事与角色均属虚构。</p>
+    ${progress()}${journalLinks()}`)
+}
+function settings() {
+  show('游戏设置',`<div class="settinglist">
+    <button data-act="music">背景音乐 <span>${sound?'已开启':'已关闭'}</span></button>
+    <button data-act="speed">消息速度 <span>${store.fast?'立即显示':'模拟打字'}</span></button>
+    <button data-act="status">玩法与状态 ${icon('next')}</button>
+    <button data-act="restart">重新开始 ${icon('repeat')}</button></div>
+    <p class="muted">进度与结局只保存在当前浏览器。键盘 A / B / C 可快捷回复。</p>`)
+}
 function gallery() {
-  const count = Object.keys(state.unlocked).length
-  show('结局图鉴', `
-    <p class="sub">已解锁 ${count} / ${profiles.length} · 每种画像保留最近一局</p>
-    <div class="collection">${profiles.map(({id,hidden,name,english}) => {
-      const done = !!state.unlocked[id]
-      return `<button class="collect ${done?'earned':''}" data-act="archive" data-id="${id}" ${done?'':'disabled'}>
-        <span>${hidden?'隐藏':'结局'} ${two(id+1)}</span>
-        <b>${done || !hidden ? name : '待揭晓'}</b>
-        <small>${done ? english : hidden ? hints[id-6] : '尚未解锁'}</small>
-        ${icon(done?'tick':'lock',17)}
-      </button>`
-    }).join('')}</div>
-    <button class="primary wide" data-act="${page === 'play' ? 'close' : 'start'}">${state.active ? '继续模拟' : count ? '再玩一局' : '开始模拟'}</button>`, 'gallery')
+  show('结局图鉴',`<div class="muted">已解锁 ${count()} / 9　·　每种画像保留最近一局</div>
+    <div class="collection">${profiles.map(p=>{
+      const unlocked=!!store.archive[p.id]
+      return `<button class="${unlocked?'earned':''}" data-act="archive" data-id="${p.id}" ${unlocked?'':'disabled'}><b>${two(p.id+1)}</b>
+      <span>${p.hidden&&!unlocked?'隐藏结局':p.name}<small>${unlocked?p.english:p.hidden?hints[p.id-6]:'尚未解锁'}</small></span>
+      ${icon(unlocked?'trophy':'lock',20)}</button>`
+    }).join('')}</div>`, 'gallery')
+}
+function review(target=game, only=null) {
+  const history=decisions(target).filter(row=>only===null||row.index===only)
+  show(only===null?'决策记录':'关联对话',history.length?`<div class="recap">${history.map(row=>
+    `<article>${portrait(row.who)}<div><strong>${team[row.who].name} · ${row.title}</strong>
+      <p>${row.label}</p><small>${priorities[row.choice]}　·　${days[Math.floor(row.index/2)]}</small>
+      <p class="response">${row.effect}</p></div></article>`).join('')}</div>`:
+    '<p class="intro">还没有做出决定。选择一条回复后，这里会记录同事的反馈。</p>')
+}
+function readFile(i) {
+  const {file,who,title}=eventAt(game,i)
+  if(!game.openedFiles.includes(i))game.openedFiles.push(i)
+  save()
+  show(file.filename,`<div class="memo"><span>${team[who].name}　·　内部资料</span><h3>${title}</h3><ul>${file.detail.split(';').map(s=>`<li>${s}</li>`).join('')}</ul></div>
+    <button class="primary" data-act="close">回到对话</button>`)
+  if($('#composer').className==='deciding') messages(3,false)
 }
 
-function review() {
-  const rows = decisions(current)
-  show('决策回顾', `
-    <p class="sub">回看六次选择，以及它们带来的变化。</p>
-    <ol class="review">${rows.map((row, i) => `
-      <li><span>${priorities[row.choice]}</span><h3>${two(i+1)}　${row.title}</h3>
-        <strong>${row.label}</strong><p>${row.effect}</p>
-      </li>`).join('')}</ol>`)
+function result(target) {
+  currentReport=target
+  const {profile:p,tally,lean}=evaluate(target)
+  const [trust,approval,energy]=stats(target)
+  const add=energy<28?'这一周你替不少人接下了额外工作，周末记得关掉消息提醒。':trust>78?'团队愿意把难开口的事告诉你，这份信任值得珍惜。':approval>78?'几件棘手的事都按期有了着落，管理层看到了你的判断力。':'辛苦了，给自己也留一段不被工作打扰的时间。'
+  show(p.hidden?'解锁隐藏结局！':'我的 HR 画像',`<div class="report">
+    <div class="poster-slot"><img id="poster" alt="${p.name} 的职业画像卡"></div>
+    <div class="report-body"><div class="lean">${lean}</div><h2>${p.name}</h2>
+    <p>${p.note}</p><p>${add}</p>
+    <div class="tally">${priorities.map((s,i)=>`<span>${s}<b>${tally[i]}</b></span>`).join('')}</div>
+    <button class="details-link" data-act="report-log">${icon('history',17)}回看六次决定</button>
+    <button class="primary" data-act="share">${icon('share',19)}保存分享卡</button>
+    <button class="secondary" data-act="${game.sequence.length===6?'new':'close'}">${game.sequence.length===6?'再玩一局':'继续本局'}</button></div></div>`, 'result')
+  preparePoster()
 }
-
-function result(game) {
-  current = game
-  const { profile, lean, tally } = evaluate(game)
-  switchPage('ending', `
-    <section class="result">
-      <div class="poster-wrap">
-        <div class="poster-slot"><img id="poster" alt="我的 HR 画像 · ${profile.name}"></div>
-        <button class="zoom" data-act="save">${icon('save',16)} <span>查看与保存原图</span></button>
-      </div>
-      <div class="summary">
-        <div class="eyebrow"><i></i>${profile.hidden?'隐藏结局':'职业画像'} · ${two(profile.id+1)} / 09</div>
-        <h2>${profile.name}</h2>
-        <p class="note">${profile.note}</p>
-        <div class="analysis">
-          <div class="row"><strong>${lean}</strong><button data-act="review">${icon('history',16)}决策回顾</button></div>
-          <div class="meter">${tally.map((n, i)=> n ? `<i class="tone-${i}" style="flex:${n}"></i>` : '').join('')}</div>
-          <div class="legend">${tally.map((n, i)=> `<span><i class="tone-${i}"></i>${priorities[i]} ${n}</span>`).join('')}</div>
-        </div>
-        <div class="result-actions">
-          <button class="primary" data-act="save">${icon('share')}保存分享卡</button>
-          <button class="secondary" data-act="replay">${icon('repeat',18)}${state.active?'继续模拟':'再玩一局'}</button>
-        </div>
-      </div>
-    </section>`)
-  createCard()
-}
-
-async function createCard() {
-  const token = ++generation
-  poster = null
+async function preparePoster() {
+  const check=++token
+  poster=null
   try {
-    const data = await makePoster(current)
-    if (token !== generation) return
-    poster = data
-    $('#poster').src = poster.url
-    const full = $('#full')
-    if (full) {
-      full.src = poster.url
-      shareTools()
-    }
-  } catch {
-    if (token !== generation) return
-    toast('卡片生成失败，请点击保存分享卡重试')
-  }
+    const data=await makePoster(currentReport)
+    if(check!==token || !$('#poster'))return
+    poster=data
+    $('#poster').src=poster.url
+    if($('#download'))shareCard()
+  } catch { if($('#poster')) $('#poster').alt='请点保存分享卡重试' }
 }
-
-function shareTools() {
-  const file = poster?.file
-  const native = file && navigator.share && navigator.canShare?.({files:[file]})
-  const controls = $('#share-tools')
-  controls.innerHTML = poster ? `
-    <a class="primary" download="${poster.filename}" href="${poster.url}">${icon('save',18)}下载图片</a>
-    ${native ? `<button class="secondary" data-act="share">${icon('share',17)}系统分享</button>` : ''}` : '<span>正在生成分享卡…</span>'
+function shareCard() {
+  const canShare=poster?.file && navigator.share && navigator.canShare?.({files:[poster.file]})
+  show('保存分享卡',`<div class="share" id="download">${poster?`
+    <img id="poster" alt="分享卡" src="${poster.url}">
+    <p>长按图片保存到相册，即可分享到朋友圈。</p>
+    <div class="sharetools"><a class="primary" download="${poster.filename}" href="${poster.url}">${icon('save')}下载图片</a>
+    ${canShare?'<button class="secondary" data-act="native">系统分享</button>':''}</div>`:
+    '<img id="poster" alt="准备图片中…">'}<button class="details-link" data-act="back-result">返回画像</button></div>`,'share-page')
+  if(!poster) preparePoster()
 }
-
-function openCard() {
-  show('保存分享卡', `
-    <img id="full" alt="职业画像分享卡" ${poster ? `src="${poster.url}"` : ''}>
-    <p class="sub">长按保存图片，再分享到朋友圈</p>
-    <div id="share-tools"></div>`, 'share-modal')
-  if (!poster) createCard()
-  shareTools()
+function soundToggle(){
+  sound=!sound
+  if(sound)audio.play().catch(()=>{sound=false;statusbar();toast('音乐暂时无法播放')})
+  else audio.pause()
+  statusbar()
 }
-
-document.addEventListener('click', async e => {
-  const btn = e.target.closest('[data-act]')
-  if (!btn || btn.disabled) return
-  switch (btn.dataset.act) {
-    case 'start':
-    case 'replay': start(); break
-    case 'home':
-      home()
-      if (state.active) toast('已保留本局进度')
-      break
-    case 'sound':
-      sound = !sound
-      soundButton()
-      if (sound) playMusic()
-      else music.pause()
-      break
-    case 'help': instructions(); break
-    case 'gallery': gallery(); break
-    case 'archive': result(state.unlocked[btn.dataset.id]); break
-    case 'close': modal.close(); break
-    case 'review': review(); break
-    case 'choose':
-      if (current.pending) break
-      current.answers.push(Number(btn.dataset.index))
-      current.pending = true
-      save()
-      play()
-      break
-    case 'advance': if (current.pending) advance(); break
-    case 'save': openCard(); break
-    case 'share':
-      try { await navigator.share({files:[poster.file], title:'我的 HR 画像'}) }
-      catch (error) { if (error.name !== 'AbortError') toast('请长按图片保存后分享') }
-      break
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)audio.pause()
+  else if(sound)audio.play().catch(()=>{})
+})
+document.addEventListener('input',e=>{
+  if(e.target.id==='search') {
+    query=e.target.value
+    $('#threads').innerHTML=sidebarRows()
   }
 })
-home()
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape')hidePanel()
+  if(modal.open || e.target.matches('input') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.body.className)return
+  const pos='abc'.indexOf(e.key.toLowerCase())
+  if(pos!==-1)document.querySelectorAll('.option')[pos]?.click()
+})
+modal.addEventListener('click',e=>{
+  if(e.target!==modal)return
+  const r=modal.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
+})
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]')
+  if(!b || b.disabled)return
+  const id=Number(b.dataset.id)
+  switch(b.dataset.act){
+    case 'answer':respond(id);break
+    case 'skip':finish();break
+    case 'thread':switchTo(id);break
+    case 'directory':mode=mode==='directory'?'chats':'directory';query='';inbox();$('#threads').scrollTop=0;break
+    case 'inbox':document.body.classList.add('show-inbox');break
+    case 'hideInbox':hidePanel();break
+    case 'advance':if(advance(game))switchTo(game.contact);break
+    case 'settings':settings();break
+    case 'menu':show('工作台',`${progress()}${journalLinks()}
+      <div class="settinglist"><button data-act="bio" data-id="${game.contact}">${team[game.contact].name} 的档案${icon('profile')}</button>
+      <button data-act="status">玩法与状态 ${icon('next')}</button><button data-act="settings">游戏设置 ${icon('settings')}</button></div>`);break
+    case 'speed':store.fast=!store.fast;save();if(store.fast)finish();settings();break
+    case 'audio':soundToggle();break
+    case 'music':soundToggle();settings();break
+    case 'favorite':{
+      const pid=game.contact
+      store.favorites=star(pid)?store.favorites.filter(i=>i!==pid):[pid,...store.favorites]
+      toast(star(pid)?'已星标，置于待办会话之后':'已取消星标')
+      save();contactHeader();inbox();break
+    }
+    case 'close':modal.close();break
+    case 'status':info();break
+    case 'bio':bio(id);break
+    case 'file':readFile(id);break
+    case 'linked':review(game,id);break
+    case 'review':review();break
+    case 'gallery':gallery();break
+    case 'result':result(game);break
+    case 'archive':result(store.archive[id]);break
+    case 'report-log':review(currentReport);modal.insertAdjacentHTML('beforeend','<button class="secondary" data-act="back-result">返回画像</button>');break
+    case 'back-result':result(currentReport);break
+    case 'share':shareCard();break
+    case 'native':try{await navigator.share({files:[poster.file]})}catch(error){if(error.name!=='AbortError')toast('请长按图片保存')};break
+    case 'restart':show('重新开始？','<p class="intro">本局聊天将清空，已解锁的结局会保留。</p><button class="primary" data-act="new">开始新的一周</button><button class="secondary" data-act="close">继续本局</button>');break
+    case 'new':start();break
+  }
+})
+if(game)switchTo(game.contact)
+else start()

@@ -1,37 +1,70 @@
-"""Check the packaged HTML without a web server or external connections."""
+"""Play the single-file build without storage, a server, or network."""
 import base64
 from pathlib import Path
 import shutil
+import struct
 from playwright.sync_api import sync_playwright
 
 base = Path(__file__).resolve().parent.parent
 content = (base / 'dist/index.html').read_text('utf-8')
+qa = base / 'qa'
+qa.mkdir(exist_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=shutil.which('chromium'))
     for width, height in [(390, 844), (1280, 800)]:
         page = browser.new_page(offline=True, viewport={'width': width, 'height': height},
                                 has_touch=width == 390, reduced_motion='reduce')
-        page.set_default_timeout(5000)
+        page.set_default_timeout(6500)
         requests, errors = [], []
         page.on('request', lambda req: requests.append(req.url.split(':')[0]))
         page.on('pageerror', lambda error: errors.append(str(error)))
-        # Load the full HTML in a blank document, including the storage-disabled path.
+        page.on('console', lambda msg: print(msg.text[:120]) if msg.type == 'error' else None)
+        page.evaluate('Math.random=()=>.993')
         page.set_content(content, wait_until='load')
-        page.locator('.begin').click()
+        def click(sel):
+            page.locator(sel).first.click()
+        def snap(name):
+            page.screenshot(path=qa / f'chat-{width}-{name}.png')
+        click('.identity')
+        snap('bio')
+        click('#dialog [data-act=close]')
         for i in range(6):
-            assert page.locator('.round b').inner_text() == f'0{i+1}'
-            page.locator('.option').nth(i % 3).click()
-            assert page.locator('.picked').is_visible()
-            page.locator('.advance').click()
+            assert page.locator('.reply-title span').inner_text() == f'决策 {i+1} / 6'
+            if i == 2:
+                snap('callback')
+            choice = (0, 2, 1, 0, 1, 2)[i] if width==390 else 1
+            option=page.locator(f'.option[data-id="{choice}"]')
+            label=option.locator('span').inner_text()
+            option.click()
+            assert page.locator('.sent').last.inner_text()==label
+            assert page.locator('.changes').last.is_visible()
+            if i==0:
+                snap('feedback')
+            click('.incoming' if i%2==0 else '[data-act=advance]' if i<5 else '[data-act=result]')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
-        page.locator('.result-actions [data-act=save]').click()
+        assert page.locator('.report h2').text_content()==('逆风撑伞人' if width==390 else '员工守护者')
+        snap('result')
+        click('[data-act=share]')
+        snap('share')
         png = page.locator('a[download]').get_attribute('href')
         assert png.startswith('data:image/png;base64,')
-        assert base64.b64decode(png.split(',')[1])[:8] == b'\x89PNG\r\n\x1a\n'
-        page.locator('[data-act=close]').click()
-        page.locator('[data-act=replay]').click()
-        assert page.locator('.round b').inner_text() == '01'
-        print(width, '6 choices, poster and replay OK, remote requests:',requests, 'errors:',errors)
+        data=base64.b64decode(png.split(',')[1])
+        assert data[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('!II',data[16:24])==(1080,1512)
+        (qa/f'poster-{width}.png').write_bytes(data)
+        click('[data-act=back-result]')
+        click('[data-act=report-log]')
+        assert page.locator('.recap article').count()==6
+        click('[data-act=back-result]')
+        click('[data-act=new]')
+        assert page.locator('.reply-title span').inner_text() == '决策 1 / 6'
+        click('[data-act=menu]')
+        click('#dialog [data-act=gallery]')
+        assert page.locator('.earned').count()==1
+        snap('collection')
+        click('.earned')
+        page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
+        assert page.locator('#dialog .secondary').text_content()=='继续本局'
+        print(width, '6 choices, poster and replay OK, requests:',requests, 'errors:',errors,flush=True)
         assert not set(requests).intersection({'http','https'}) and not errors
         page.close()
     browser.close()

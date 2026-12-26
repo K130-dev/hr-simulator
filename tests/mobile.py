@@ -1,73 +1,95 @@
-"""Run after npm run build. Local H5 acceptance checks. Needs Python Playwright + Chromium."""
+"""Check layout and real interactions against npm start with Chromium."""
 from pathlib import Path
 import shutil
 from playwright.sync_api import sync_playwright
 
-base = Path(__file__).resolve().parents[1] / 'dist'
-url = 'http://localhost:3000/offline-test'
-evidence = base.parent / 'qa'
-evidence.mkdir(exist_ok=True)
-
-with sync_playwright() as player:
-    browser = player.chromium.launch(executable_path=shutil.which('chromium'), headless=True)
-    for width, height in [(1440,900),(390,844),(360,740),(320,568),(430,932),(375,667),(768,1024),(1024,768),(1280,720),(844,390)]:
-        device=f'{width}x{height}'
-        page=browser.new_page(viewport={'width':width,'height':height}, reduced_motion='reduce',
-                              is_mobile=width<900,has_touch=width<900,locale='zh-CN',accept_downloads=True)
-        page.set_default_timeout(4200)
-        errors=[]
-        page.on('pageerror',lambda e: errors.append(e))
-        page.route(url,lambda route: route.fulfill(content_type='text/html',body=(base/'index.html').read_text()))
-        page.goto(url)
-        def capture(state):
-            overflow=page.evaluate("[document.documentElement.scrollWidth-window.innerWidth,document.documentElement.scrollHeight-window.innerHeight]")
-            print(device,state,overflow,errors,flush=True)
-            assert not errors
-            assert overflow[0]==0
-            if width in [320,390,1440] or state=='home':
-                page.screenshot(path=evidence/f'{device}-{state}.png',full_page=True)
-        def act(action):
-            page.locator('[data-act='+action+']:visible').last.click()
-        capture('home')
-        act('help')
-        assert page.get_by_text("六次选择，约两分钟").is_visible()
-        act('close')
-        act('gallery')
-        assert page.locator('.collect').count()==9
-        capture('gallery')
-        act('start')
-        for i in range(6):
-            assert page.locator('.option').count()==3
-            assert page.locator('.round b').inner_text()==f'0{i+1}'
-            if i in [0,3]: capture(f'case{i}')
-            page.locator('.option').nth(i%3).click()
-            if i==0:
-                capture('feedback')
-                choice=page.locator('.picked').inner_text()
-                act('home')
-                page.reload()
-                act('start')
-                assert page.locator('.picked').inner_text()==choice
-            act('advance')
-        page.wait_for_function("document.querySelector('#poster')?.naturalWidth===1080")
-        capture('result')
-        act('review')
-        assert page.locator('.review li').count()==6
-        act('close')
-        act('save')
-        capture('save')
-        with page.expect_download() as download:
-            page.locator('a[download]').click()
-        d=download.value
-        d.save_as(evidence/f'{device}.png')
-        assert (evidence/f'{device}.png').read_bytes().startswith(b'\x89PNG')
-        act('close')
-        act('replay')
-        act('gallery')
-        assert page.locator('.earned').count()==1
-        page.locator('.earned').click()
-        act('replay')
-        assert page.locator('.round b').inner_text()=='01'
-        assert not errors
-        page.close()
+qa=Path(__file__).resolve().parent.parent/'qa'
+qa.mkdir(exist_ok=True)
+sizes=[(1440,900),(1280,720),(1130,768),(1024,768),(768,1024),(430,932),(390,844),(375,667),(320,568),(844,390)]
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=shutil.which('chromium'),headless=True)
+    p=browser.new_page(has_touch=True, reduced_motion='reduce')
+    p.set_default_timeout(8000)
+    errors=[]
+    p.on('pageerror',lambda error:errors.append(str(error)))
+    p.on('response',lambda r:errors.append([r.status,r.url]) if r.status>=400 else None)
+    p.add_init_script('Math.random=()=>.993')
+    p.goto('http://127.0.0.1:3000/')
+    p.evaluate('document.fonts.ready')
+    def tap(q):
+        p.locator(q).first.tap()
+    def close():
+        tap('#dialog [data-act=close]')
+    def snap(name):
+        p.screenshot(path=qa/f'{name}.png')
+    for w,h in sizes:
+        p.set_viewport_size({'width':w,'height':h})
+        p.wait_for_timeout(200)
+        dim=p.evaluate("""() => {
+           const el=selector=>document.querySelector(selector)
+           return [document.documentElement.scrollWidth,el('#scroll').scrollWidth-el('#scroll').clientWidth,
+                   el('#composer').getBoundingClientRect().bottom, el('#scroll').getBoundingClientRect().bottom,
+                   el('.stack .bubble:last-child:last-of-type').getBoundingClientRect().bottom,
+                   [...document.querySelectorAll('.message')].at(-1).getBoundingClientRect().bottom,
+                   [...document.querySelectorAll('.option')].some(e=>e.scrollWidth>e.clientWidth+1)]
+        }""")
+        assert dim[0]<=w and dim[1]<=1 and not dim[6], (w,h,dim)
+        if h>320:
+            assert dim[2]<=h+1 and dim[5]<=dim[3], (w,h,dim)
+        if w in (390,1440,320,768,844,1024): snap(f'workplace-{w}')
+        print('layout',w,h,dim,flush=True)
+    p.set_viewport_size({'width':390,'height':844})
+    tap('.attachment')
+    assert p.locator('.memo li').count()==3
+    close()
+    assert '已查看' in p.locator('.attachment').inner_text()
+    tap('[data-act=favorite]')
+    assert p.locator('[data-act=favorite]').get_attribute('aria-pressed')=='true'
+    tap('[data-act=inbox]')
+    snap('mobile-inbox')
+    tap('[data-act=directory]')
+    assert p.locator('.thread').count()==15
+    p.locator('#search').fill('研发部')
+    assert p.locator('.thread').count()==2
+    tap('.thread[data-id="3"]')
+    assert 'Kevin' in p.locator('#dialog .nameplate').text_content()
+    tap('#dialog [data-act=thread]')
+    assert 'Kevin' in p.locator('.identity').inner_text()
+    tap('.incoming')
+    assert 'Ethan' in p.locator('.identity').inner_text()
+    tap('[data-act=inbox]')
+    tap('.thread[data-id="11"]')
+    tap('[data-act=answer][data-id="2"]')
+    p.reload()
+    assert p.locator('.changes').count()==1
+    tap('.incoming')
+    assert '已查看' in p.locator('.attachment').inner_text()
+    p.keyboard.press('a')
+    tap('[data-act=advance]')
+    assert 'George' in p.locator('.identity').inner_text()
+    tap('.linked')
+    assert 'Ethan' in p.locator('.recap article').inner_text()
+    close()
+    tap('.meters')
+    assert p.locator('.info-row').count()==3
+    close()
+    p.emulate_media(reduced_motion='no-preference')
+    tap('[data-act=settings]')
+    tap('[data-act=restart]')
+    tap('#dialog [data-act=new]')
+    p.locator('.option').first.wait_for()
+    tap('.option')
+    p.locator('.incoming').wait_for()
+    tap('.incoming')
+    tap('[data-act=skip]')
+    assert p.locator('.option').count()==3
+    tap('[data-act=menu]')
+    tap('#dialog [data-act=settings]')
+    tap('[data-act=speed]')
+    assert '立即显示' in p.locator('[data-act=speed]').inner_text()
+    close()
+    p.reload()
+    assert p.locator('.option').count()==3
+    assert not errors,errors
+    print('Attachments, starring, directory, search, day order, resume, keyboard, callback, replay, motion and timing OK')
     browser.close()

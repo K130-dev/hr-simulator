@@ -1,156 +1,136 @@
 import { evaluate, highlight, two } from './engine.js'
+import { sheet, team } from './team.js'
 
-const W = 1080, H = 1512
-const sans = 'Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
-const serif = '"Songti SC", "Noto Serif CJK SC", "STSong", serif'
-const gold = '#f1d4a3'
-const themes = [
-  ['#0a1c35', '#345885', 5], ['#112344', '#7c5552', 4], ['#051929', '#215f70', 6],
-  ['#0c1933', '#545581', 3], ['#142341', '#765375', 7], ['#071d30', '#276364', 2],
-  ['#101630', '#4b5688', 8], ['#141938', '#894747', 3], ['#111e32', '#796039', 5]
-]
-
-function gradient(g, ...colors) {
-  colors.forEach((color,i) => g.addColorStop(i/(colors.length-1),color))
-  return g
-}
-
-function star(c, x, y, r) {
-  c.beginPath()
-  c.moveTo(x,y-r)
-  c.quadraticCurveTo(x,y,x+r*.77,y)
-  c.quadraticCurveTo(x,y,x,y+r)
-  c.quadraticCurveTo(x,y,x-r*.77,y)
-  c.quadraticCurveTo(x,y,x,y-r)
-  c.fill()
-}
-
-// Each profile has its own engraved pattern, built from a family of tilted ellipses.
-function emblem(c, id, folds) {
-  const tau = Math.PI*2
-  const radius = 191
-  c.save()
-  c.translate(W/2,400)
-  const metal = gradient(c.createLinearGradient(-205,-180,160,200),
-    '#cd8a49','#ffe7b0','#ffdfa3','#ab693c','#ffedb9','#d99d5a','#fffacd')
-  c.strokeStyle = metal
-  c.lineWidth = 1.65
-  const count = 146
-  c.globalAlpha = .78
-  for(let i=0;i<count;i++) {
-    const a=i/count * tau, t=a*folds
-    const x = Math.cos(a) * (radius*.52 + 12*Math.sin(t))
-    const y = Math.sin(a) * (radius*.52 + 12*Math.sin(t))
-    c.beginPath()
-    c.ellipse(x, y, 122+15*Math.cos(t), 45+12*Math.sin(t), a + .78 + (id === 8 ? .8 : .52)*Math.sin(t), 0, tau)
-    c.stroke()
-  }
-  c.globalAlpha = 1
-  c.strokeStyle = '#ffdda666'
-  c.lineWidth = 1.5
-  for (const r of [255, 74]) {
-    c.beginPath()
-    c.arc(0,0,r,0,tau)
-    c.stroke()
-  }
-  for(let i=0;i<120;i++){
-    c.rotate(tau/120)
-    c.fillStyle = '#f9d89a99'
-    if(i%30===29) star(c,0,255,17)
-    else c.fillRect(0,248,2,i%5===4?10:3)
-  }
-  c.fillStyle = gradient(c.createRadialGradient(0,0,1,0,0,115),'#ffce81a6','#ffbe580d','#ffbe5800')
-  c.fillRect(-120,-120,240,240)
-  c.fillStyle = '#fff0c1'
-  star(c,0,0,49)
-  c.restore()
-}
-
-function wordmark(c) {
-  c.fillStyle=gold
-  c.save()
-  c.translate(75,73)
-  c.scale(1.08,1.08)
-  const parts = ['M2 10 11 5v29l-9 5z','M15 13 24 8v11l-9 5z','M28 5 37 0v29l-9 5z','M15 28 24 23v11l-9 5z']
-  for(const path of parts) c.fill(new Path2D(path))
-  c.restore()
-  c.font='600 28px '+sans
-  c.fillText('HR SIMULATOR',133,104)
-}
-
-function centered(c, text, y, {size, color = gold, weight = 400, font = sans, space = 0}) {
-  c.save()
-  c.font=weight+' '+size+'px '+font
-  c.fillStyle=color
-  const glyphs=Array.from(text)
-  const widths=glyphs.map(char=>c.measureText(char).width)
-  const total=widths.reduce((sum,n)=>sum+n,0)+space*(glyphs.length-1)
-  c.translate(W/2,y)
-  if(total>W-134) c.scale((W-134)/total,(W-134)/total)
-  let x=-total/2
-  glyphs.forEach((char,i)=>{
-    c.fillText(char,x,0)
-    x+=widths[i]+space
+const ink = '#19181b'
+const font = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif'
+const colors = ['#57b8f4','#ed7975','#56d3ba','#f6a438','#ff97bd','#a491ff','#3ccac9','#f7bd37','#ab94ff']
+function image(src) {
+  return new Promise((resolve,reject)=>{
+    const img=new Image()
+    img.onload=()=>resolve(img)
+    img.onerror=reject
+    img.src=src
   })
-  c.restore()
 }
 
-function evening(c, photo, hue) {
-  c.fillStyle=hue
-  c.fillRect(0,0,W,H)
-  if(photo.naturalWidth) {
-    c.drawImage(photo,432,130,666,476,0,749,W,772)
-    c.fillStyle=gradient(c.createLinearGradient(0,749,0,H),hue,hue,hue+'f5',hue+'b8',hue+'24',hue+'8c')
-    c.fillRect(0,749,W,780)
-  }
-}
-
-// The poster is a real PNG so WeChat can offer its native image menu on long press.
+// Compose at print resolution, independently of the size of the phone.
 export async function makePoster(game) {
-  const {profile} = evaluate(game)
-  const {id, hidden, quote, name, english} = profile
-  const memory = highlight(game)
-  const [hue, light, folds] = themes[id]
-  const canvas = document.createElement('canvas')
-  canvas.width=W
-  canvas.height=H
+  const {profile:p}=evaluate(game)
+  const memory=highlight(game)
+  const [faces, mark]=await Promise.all([
+    image(sheet), image('assets/mark.svg'), document.fonts?.load('900 50px Display')
+  ])
+  const canvas=document.createElement('canvas')
+  const W=canvas.width=1080, H=canvas.height=1512
   const c=canvas.getContext('2d')
-  const photo = new Image()
-  photo.src='assets/skyline.webp'
-  await photo.decode().catch(()=>{})
-  evening(c, photo, hue)
-  c.fillStyle=gradient(c.createRadialGradient(525,397,5,525,397,735),light+'e0',light+'44',light+'00')
-  c.fillRect(0,0,W,1250)
-  // Stable specks of warm foil, independent of the random scenario generator.
-  for(let i=0; i<310; i++) {
-    const x=535 + Math.sin(3.14*i*i)*482
-    const y=418 + Math.cos(i*17)*Math.sin(i*23)*302
-    c.fillStyle=i%4 ? '#ffdc9066' : '#ffe6bc33'
-    c.beginPath(); c.arc(x,y,i%7*.39,0,2*Math.PI); c.fill()
+  const color=colors[p.id]
+  c.strokeStyle=ink
+  c.lineJoin=c.lineCap='round'
+  c.imageSmoothingQuality='high'
+
+  function text(s,x,y,size,align='left',family=font,weight=800,width=970) {
+    c.font=weight+' '+size+'px '+family
+    c.fillStyle=ink
+    c.textAlign=align
+    c.fillText(s,x,y,width)
   }
-  c.strokeStyle='#f2d19880'
-  c.lineWidth=2
-  c.strokeRect(32,32,W-64,H-64)
-  wordmark(c)
-  c.textAlign='right'
-  c.font='30px '+sans
-  c.fillText((hidden?'隐藏结局':'职业画像')+'    '+two(id+1)+' / 09',W-74,104)
-  c.textAlign='left'
-  emblem(c,id,folds)
-  centered(c,english,752,{size:32,space:8})
-  centered(c,name,902,{size:111,weight:700,font:serif,space:12,color:'#fffaf0'})
-  centered(c,quote,1000,{size:42,space:1,color:'#fff6e8'})
-  c.fillStyle=gold
-  c.fillRect(336,1070,171,2)
-  c.fillRect(573,1070,171,2)
-  star(c,W/2,1070,15)
-  centered(c,'我的选择  ·  '+memory.title,1148,{size:32,space:3})
-  centered(c,memory.label,1224,{size:39,color:'#fff'})
-  const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
-  if (!blob) throw new Error('无法生成图片')
-  const filename='HR模拟器-'+name+'.png'
-  return {
-    url:canvas.toDataURL('image/png'), filename,
-    file: typeof File === 'function' ? new File([blob],filename,{type:'image/png'}) : null
+  function fill(path,bg,stroke=7) {
+    c.lineWidth=stroke
+    c.fillStyle=bg
+    c.fill(path)
+    c.stroke(path)
   }
+  function sparkle(x,y,r,shade) {
+    c.save()
+    c.translate(x,y)
+    c.rotate(.23)
+    c.scale(r/50,r/50)
+    fill(new Path2D('M0 -53 Q4 -5 47 0 Q5 5 0 53 Q-5 5 -47 0 Q-4 -5 0 -53Z'),shade,420/r)
+    c.restore()
+  }
+
+  c.fillStyle=color
+  c.fillRect(0,0,W,H)
+  c.fillStyle='rgba(255,255,255,.56)'
+  c.fillRect(0,825,W,H)
+  c.fillStyle='rgba(36,17,14,.22)'
+  for(let y=150;y<805;y+=19) for(let x=12;x<W;x+=19) {
+    const radius=4.5*Math.max(0,(y-190)/625)*Math.abs(x-540)/540
+    c.beginPath()
+    c.arc(x,y,radius,0,Math.PI*2)
+    c.fill()
+  }
+  // The same mark, portrait, angled white strip and black keyline as in the directory.
+  c.drawImage(mark,52,47,91,88)
+  text('HR SIMULATOR',161,112,65,'left','Display',900,420)
+  c.save()
+  c.translate(866,94)
+  c.rotate(-.055)
+  c.fillStyle=ink
+  c.fillRect(-142,-36,306,88)
+  c.fillStyle=p.hidden?'#ffdf55':'#fffdf6'
+  c.fillRect(-151,-46,306,88)
+  c.lineWidth=6
+  c.strokeRect(-151,-46,306,88)
+  text((p.hidden?'隐藏结局':'职业画像')+'  #'+two(p.id+1),2,13,38,'center',font,900,267)
+  c.restore()
+
+  const tile=faces.naturalWidth/4
+  c.drawImage(faces,2,3,tile-4,tile-13,142,123,796,775)
+  sparkle(171,294,69,'#ffed83')
+  sparkle(245,376,35,'#fffcf3')
+  c.save()
+  c.translate(889,327)
+  c.lineWidth=12
+  c.stroke(new Path2D('M-6 -12 L23 -79 M24 10 L108 -38 M41 45 L94 53'))
+  c.restore()
+
+  c.save()
+  c.translate(W/2,885)
+  c.rotate(-.064)
+  c.fillStyle='#fffef9'
+  c.fillRect(-600,-143,1200,286)
+  c.lineWidth=12
+  c.strokeRect(-600,-143,1200,286)
+  text('我的 HR 画像',-470,-23,42,'left',font,800,240)
+  text(p.name,470,3,132,'right',font,900,681)
+  text(p.english,470,99,77,'right','Display',900,815)
+  c.restore()
+
+  text(p.quote,540,1154,47,'center',font,800,962)
+  text('聊到「'+memory.title+'」时，我这样回复 '+team[memory.who].first,62,1251,35,'left',font,600,940)
+  c.save()
+  c.translate(0,1291)
+  const bubble=new Path2D('M96 0H961 Q988 0 988 28 V34 L1023 10 L988 93 V127 Q988 154 961 154 H96 Q65 154 65 124 V30 Q65 0 96 0Z')
+  c.translate(7,8)
+  fill(bubble,ink)
+  c.translate(-7,-8)
+  fill(bubble,'#fffef9')
+  c.font='700 43px '+font
+  const s=memory.label
+  if(c.measureText(s).width<=852) text(s,528,92,43,'center',font,700,852)
+  else {
+    // Keep the idiomatic break at a comma where possible.
+    let cut=Math.ceil(s.length/2)
+    for(let j=0;j<=6;j++) {
+      const i=[cut+j,cut-j].find(k=>k>=s.length-19 && k<=19 && '，。？、！'.includes(s[k-1]))
+      if(i){ cut=i; break }
+    }
+    text(s.slice(0,cut),528,65,43,'center',font,700,852)
+    text(s.slice(cut),528,124,43,'center',font,700,852)
+  }
+  c.restore()
+  c.lineWidth=17
+  c.strokeRect(0,0,W,H)
+
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
+  if(!blob)throw new Error('无法生成图片')
+  const url=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(reader.result)
+    reader.onerror=reject
+    reader.readAsDataURL(blob)
+  })
+  const filename='HR模拟器-'+p.name+'.png'
+  return {url,filename,file:typeof File==='function'?new File([blob],filename,{type:'image/png'}):null}
 }

@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 
-const types = {
+const types = {'.woff2':'font/woff2',
   '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html',
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg'
 }
