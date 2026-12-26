@@ -28,6 +28,7 @@ with sync_playwright() as p:
         assert page.locator('#cover').is_visible()
         assert not page.locator('#app').is_visible()
         name='陈小满' if width==390 else "O'Neil & Co"
+        if width==1280:click('.hero-option input[value=male]')
         page.fill('#player-name',name)
         assert page.locator('#badge-name').text_content()==name
         click('[data-act=enter]')
@@ -50,7 +51,7 @@ with sync_playwright() as p:
                 snap('feedback')
             click('.incoming' if i%2==0 else '[data-act=advance]' if i<5 else '[data-act=result]')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
-        assert page.locator('.report h2').text_content()==('逆风撑伞人' if width==390 else '员工守护者')
+        assert page.locator('.report h2').text_content()==('逆风撑伞人' if width==390 else '兜底专业户')
         assert name in page.locator('#modal-title').inner_text()
         snap('result')
         click('[data-act=share]')
@@ -61,9 +62,7 @@ with sync_playwright() as p:
         assert data[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('!II',data[16:24])==(1080,1512)
         (qa/f'poster-{width}.png').write_bytes(data)
         click('[data-act=back-result]')
-        click('[data-act=report-log]')
-        assert page.locator('.recap article').count()==6
-        click('[data-act=back-result]')
+        assert not page.locator('.tally, [data-act=report-log], .report .recap').count()
         click('#dialog [data-act=close]')
         click('[data-act=menu]')
         click('#dialog [data-act=home]')
@@ -73,6 +72,7 @@ with sync_playwright() as p:
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         click('[data-act=new]')
         assert page.input_value('#player-name')==''
+        click('.hero-option input[value=female]' if width==1280 else '.hero-option input[value=male]')
         page.fill('#player-name','换位玩家')
         click('[data-act=enter]')
         assert page.locator('.me bdi').text_content()=='换位玩家'

@@ -40,9 +40,12 @@ with sync_playwright() as pw:
     assert p.locator('.guide-person').is_visible()
     close()
     tap('#cover [data-act=gallery]')
-    assert p.locator('.collection button').count()==9
+    assert p.locator('.collection button').count()==12
     close()
     p.set_viewport_size({'width':390,'height':844})
+    tap('.hero-option input[value=male]')
+    assert p.locator('html').get_attribute('data-hero')=='male'
+    snap('cover-male')
     p.fill('#player-name','   ')
     tap('[data-act=enter]')
     assert p.locator('.name-error').is_visible()
@@ -100,6 +103,8 @@ with sync_playwright() as pw:
     p.reload()
     assert '继续本局' in p.locator('#cover [data-act=enter]').inner_text()
     assert p.locator('#badge-name').inner_text()=='陈小满'
+    assert p.locator('html').get_attribute('data-hero')=='male'
+    assert not p.locator('.hero-picker').count()
     snap('cover-resume')
     p.keyboard.press('b')
     tap('#cover [data-act=restart]')

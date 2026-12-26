@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { arcs, singles } from '../src/stories.js'
 import { team } from '../src/team.js'
 import {
-  advance, answer, decisions, evaluate, eventAt, highlight,
+  advance, answer, decisions, evaluate, eventAt, coordinationCost,
   live, newGame, profiles, stats
 } from '../src/engine.js'
 
@@ -46,13 +46,14 @@ test('Prevent actions in the wrong chat or day and reject duplicate answers',()=
   assert.ok(!answer(g,0,1) && !advance(g))
   assert.deepEqual(live(g),[1])
 })
-test('729 decision patterns × 8 message orders reach all 9 endings',()=>{
+test('729 decision patterns × 8 message orders reach all 12 endings',()=>{
   const ids=new Set()
+  const week=newGame([],()=>.999)
   for(let value=0;value<729;value++) {
     const choices=Array.from({length:6},(_,i)=>Math.floor(value/3**i)%3)
     let expected
     for(let order=0; order<8;order++) {
-      const game=newGame()
+      const game=structuredClone(week)
       for(let day=0;day<3;day++) {
         const pending=live(game)
         assert.equal(pending.length,2)
@@ -69,14 +70,13 @@ test('729 decision patterns × 8 message orders reach all 9 endings',()=>{
       assert.equal(tally.reduce((a,b)=>a+b),6)
       assert.ok(lean)
       assert.deepEqual(decisions(game).map(x=>x.index),game.sequence)
-      if (profile.id===6||profile.id===7) assert.equal(highlight(game).index,4)
-      else assert.equal(tally[highlight(game).choice],Math.max(...tally))
       ids.add(profile.id)
       assert.ok(stats(game).every(v=>v>=0 && v<=100))
     }
   }
-  assert.equal(ids.size,9)
-  assert.equal(profiles.filter(p=>p.hidden).length,3)
+  assert.equal(ids.size,12)
+  assert.equal(profiles.filter(p=>p.hidden).length,6)
+  assert.equal(profiles.filter(p=>p.extreme).length,3)
 })
 test('No repeated themes from the prior two games or competing threads for one person',()=>{
   let n=427
@@ -96,4 +96,39 @@ test('No repeated themes from the prior two games or competing threads for one p
     last.push(g)
     if(last.length>2)last.shift()
   }
+})
+
+test('Only severe outcomes override a profile, even in a high-effort week',()=>{
+  const game={...newGame([],()=>.999),sequence:[0,1,2,3,4,5]}
+  for (const [code,id] of [['000000',9],['111111',10],['222222',11],
+    ['000001',0],['111110',1],['222220',2],['222221',11]]) {
+    game.answers=Array.from(code,Number)
+    assert.equal(evaluate(game).profile.id,id,code)
+  }
+  // Same choices, less work in a different set of cases.
+  const lighter={...newGame([],()=>.001),sequence:game.sequence,answers:game.answers}
+  assert.ok(stats(lighter)[2]>0)
+  assert.equal(evaluate(lighter).profile.id,2)
+  assert.equal(stats(game)[2],0)
+  for(let i=0;i<3;i++){
+    game.answers.fill(i)
+    assert.equal(evaluate({...game,legacyAward:true}).profile.id,i)
+  }
+})
+
+test('Coordination fatigue follows the real click order. It never rewrites a past cost.',()=>{
+  const g=newGame()
+  for(let d=0;d<3;d++){
+    for(const index of live(g).reverse()){
+      g.contact=eventAt(g,index).who
+      assert.ok(answer(g,index,2))
+      const k=g.sequence.length
+      assert.equal(coordinationCost(g,index),[0,0,0,3,6,9][k-1])
+      if(k<6)assert.ok(stats(g)[2]>0)
+    }
+    advance(g)
+  }
+  assert.deepEqual(g.sequence.map(i=>coordinationCost(g,i)),[0,0,0,3,6,9])
+  assert.equal(stats(g)[2],0)
+  assert.equal(evaluate(g).profile.english,'BURNOUT')
 })

@@ -2,20 +2,51 @@ import { arcs, singles } from './stories.js'
 
 export const priorities = ['组织目标', '员工感受', '双方共益']
 
-// The copy on the share card is deliberately shorter than the private debrief.
+// Order is persisted by the gallery and matches the 4 × 3 portrait sheet.
+// Each card uses only the title's copy. No chat text or case details are exported.
 export const profiles = [
-  ['经营领航者', 'THE STRATEGIST', '你能在不确定里，给团队一个清晰的方向。', '资源吃紧时，你先辨认哪些承诺必须兑现。你的果断让团队有了行动的方向。下次拍板前，也给还没说话的人留一分钟。'],
-  ['员工守护者', 'THE ADVOCATE', '你让每个工号背后的人，都有机会被看见。', '你总会先想，这项决定落到一个人身上，会改变什么。你给出的安全感很珍贵。别忘了为自己也留一份支持。'],
-  ['机制设计师', 'THE ARCHITECT', '你把一次善意，变成人人都能依靠的规则。', '遇到分歧，你会把模糊的承诺变成可执行的约定。很多人在你看不到的地方受益。偶尔也回头问问，规则之外还有谁需要帮助。'],
-  ['变革推动者', 'THE CATALYST', '你能把棘手的变化，拆成走得通的下一步。', '你愿意为业务进度承担压力，也知道在关键处调整节奏。那些被你说清楚的下一步，让焦虑中的同事找回了主动权。'],
-  ['职场倾听者', 'THE LISTENER', '你愿意多听一句，让沉默也有了回音。', '你能听见正式说辞背后的难处，再为它找到合适的出口。那句“我来问问”常常比你想象得更有分量。'],
-  ['共识搭建者', 'THE CONNECTOR', '你让意见不同的人，有机会做成同一件事。', '你能在两种立场之间来回看，找到彼此愿意往前走的一步。让人坐回同一张桌子，本身就是很难得的能力。'],
-  ['制度革新者', 'THE REFORMER', '你从一个人的困境里，看见一群人的需要。', '两次回访，你都把起初对个体的支持变成了双方能延续的安排。有人下一次再遇到这件事，会比今天更从容。'],
-  ['逆风撑伞人', 'THE PROTECTOR', '你扛得住目标，也记得回头看看身边的人。', '两次先稳住业务，两次又在后续为具体的人争取空间。愿意听见新消息并改变决定，也是一种难得的担当。'],
-  ['全景决策者', 'THE VISIONARY', '你在目标、人心和共识之间，找到了节奏。', '六次选择，三种出发点恰好各占两次。你愿意换位，也不害怕取舍。请相信，这份灵活本身就是你的专业判断。']
-].map(([name, english, quote, note], id) => ({id, name, english, quote, note, hidden: id >= 6}))
+  ['经营领航者','THE STRATEGIST','#66bffe','你擅长在取舍中指出方向。',
+    ['你知道有限的资源该留给谁，','也愿意为必要的取舍承担责任。'],
+    '你对经营压力很敏锐，也敢决定哪些事可以先放下。把取舍的理由说透，团队才更愿意跟你走。'],
+  ['员工守护者','THE ADVOCATE','#fa9288','你让人有底气说出难处。',
+    ['你会替不善表达的人争取机会，','也懂得把最后的决定权交还给他。'],
+    '你能看见制度落在每个具体的人身上有多重。有人敢开口提出异议，常常因为知道你会认真听。'],
+  ['机制设计师','THE ARCHITECT','#52d8bd','你让公平少靠一点运气。',
+    ['你能把说不清的惯例变成清楚的约定，','让后来的人也有据可依。'],
+    '你在意的是，同样的事换个人来处理，结果还能不能一样公平。清晰的规则让人安心，也要为例外留一扇门。'],
+  ['变革推动者','THE CATALYST','#ffac51','你能让改变真正开始。',
+    ['你看得清哪些事值得坚持，','也能找到让大家迈出第一步的办法。'],
+    '你习惯把远处的目标变成今天就能开始的行动。走得快是你的长处，偶尔也值得停下来听听落在后面的人。'],
+  ['职场倾听者','THE LISTENER','#ffabc6','你听得出一句「没事」有多重。',
+    ['你给沉默留出时间，让人敢讲真话。','很多误解，从这里开始松动。'],
+    '你不急着给答案，总能听出对方真正担心的事。记得也给对方一个明确的答复时间，让等待有个着落。'],
+  ['共识搭建者','THE CONNECTOR','#bba4ff','你能让分歧谈得下去。',
+    ['你说得清彼此的底线，','也找得到双方都愿意兑现的承诺。'],
+    '你有耐心听完相反的意见，也敢把谈不拢的地方挑明。大家信服你，因为你不会把沉默当成同意。'],
+  ['制度革新者','THE REFORMER','#42c7cd','你会追问，下一位怎么办？',
+    ['你从个人遭遇里发现制度的盲点，','让改变惠及更多还没开口的人。'],
+    '你在意一个人遇到的难处，也在意它会不会反复出现。你愿意推动旧规则改变，即使这比批一次特例费劲得多。'],
+  ['逆风撑伞人','THE PROTECTOR','#f7c449','压力再大，你也记得为人留余地。',
+    ['你不轻易许诺，却肯在关键时刻，','为别人多争取一点时间和选择。'],
+    '你扛得住业务压力，也愿意在听见新的困难时重新考虑。能让人安心的，是你有勇气为调整后的决定负责。'],
+  ['全景决策者','THE VISIONARY','#a08bed','你能看见一项决定的不同代价。',
+    ['你会换个位置想问题，','把目标、人情和长远影响放在一起看。'],
+    '你习惯同时考虑公司要去哪里、同事会失去什么，以及以后能否照样执行。复杂的选择到了你这里，会多几分清晰。'],
+  ['孤岛指挥官','THE ISOLATED LEADER','#ef7868','目标达成了，真话却越来越少。',
+    ['你能让指令迅速落地，','但团队渐渐只向你汇报好消息。'],
+    '你擅长交付，却容易把没有异议当作全员认同。最危险的代价是，等到坏消息传到你这里，已经来不及补救。'],
+  ['兜底专业户','OVERCOMMITTED','#ee9762','人人都等你兑现承诺。',
+    ['你总想替人多争取一点，','可你答应的事，已经超出能调动的资源。'],
+    '你让同事看到了希望，却很难为每份承诺争取到支持。越是习惯替所有人兜底，你的下一句保证就越难让人相信。'],
+  ['职场燃尽','BURNOUT','#868ab9','你照顾了所有人，唯独漏了自己。',
+    ['你把每一方的难处都揽在身上，','留给自己的精力，已经见底。'],
+    '你太擅长替双方找出路，连休息都成了可以让步的条件。你也有权暂停、拒绝，或者让别人接手。']
+].map(([name,english,color,quote,lines,note],id)=>({
+  id,name,english,color,quote,lines,note,hidden:id>=6,extreme:id>=9
+}))
 
-export const hints = ['从个人到制度', '先经营，再关怀', '三方均衡']
+export const hints = ['从个人到制度','先经营，再关怀','三方均衡','当团队不再说真话','承诺超过了资源','谁来照顾你的精力？']
+export const profileType = p=>p.extreme?'极端结局':p.hidden?'隐藏结局':'职业画像'
 export const rounds = 6
 export const two = n => String(n).padStart(2, '0')
 
@@ -76,12 +107,21 @@ export function evaluate(game) {
   const [org, people, shared] = tally
   const bothArcs = (from, to) => ['a', 'b'].every(k =>
     answers[layout.indexOf(k)] === from && answers[layout.indexOf(k.toUpperCase())] === to)
+  // Only the completed week is scored. A saved award from an earlier release stays earned.
   let id
-  if (bothArcs(1, 2)) id = 6
-  else if (bothArcs(0, 1)) id = 7
-  else if (tally.every(x => x === 2)) id = 8
-  else if (Math.max(...tally) >= 4) id = tally.findIndex(x => x >= 4)
-  else id = org === people ? 5 : org > people ? 3 : 4
+  if (!game.legacyAward) {
+    const [trust,approval,energy]=stats(game)
+    if (energy===0) id=11
+    else if (trust<40) id=9
+    else if (approval<45) id=10
+  }
+  if (id===undefined) {
+    if (bothArcs(1, 2)) id = 6
+    else if (bothArcs(0, 1)) id = 7
+    else if (tally.every(x => x === 2)) id = 8
+    else if (Math.max(...tally) >= 4) id = tally.findIndex(x => x >= 4)
+    else id = org === people ? 5 : org > people ? 3 : 4
+  }
   const lean = org === people && shared === org ? '多方平衡'
     : shared >= Math.max(org, people) || org === people ? '倾向兼顾双方'
       : org > people ? '倾向组织目标' : '倾向员工感受'
@@ -96,14 +136,18 @@ export function decisions(game) {
   })
 }
 
-export function highlight(game) {
-  const {tally,profile}=evaluate(game)
-  const log=decisions(game).reverse()
-  // A story-driven ending should quote the follow-up that earned it.
-  const linked=row=>game.layout[row.index]==='B'||game.layout[row.index]==='A'
-  if(profile.id===6||profile.id===7) return log.find(linked)
-  const relevant=log.filter(row=>tally[row.choice]===Math.max(...tally))
-  return relevant.find(linked) || relevant[0]
+// Count only earlier replies in the real handling order. Reopening an old
+// conversation must not apply today's extra coordination cost retroactively.
+function orderOf(game) {
+  return game.sequence?.length===rounds || game.answers.includes(null)
+    ? game.sequence : game.answers.map((_,i)=>i)
+}
+export function coordinationCost(game,index) {
+  if(game.legacyAward || game.answers[index]!==2) return 0
+  const order=orderOf(game)
+  const pos=order.indexOf(index)
+  const earlier=order.slice(0,pos<0?order.length:pos).filter(i=>game.answers[i]===2).length
+  return Math.max(0,earlier-2)*3
 }
 
 // Initiative has a cost. Complex cases consume more energy, even for the same priority.
@@ -113,11 +157,11 @@ export function changes(game,index) {
   const [trust,approval,effort]=[[ -5,9,3 ],[10,-4,7],[5,4,11]][choice]
   const strain=scene.options[choice].cost
   const weight=scene.file?2:0
-  return [trust+(choice===1?weight:0), approval+(choice===0?weight:0), -effort-strain-weight]
+  return [trust+(choice===1?weight:0), approval+(choice===0?weight:0), -effort-strain-weight-coordinationCost(game,index)]
 }
 
 export function stats(game) {
-  return game.sequence.reduce((values,index)=>{
+  return orderOf(game).reduce((values,index)=>{
     const delta=changes(game,index)
     return values.map((v,k)=>Math.max(0,Math.min(100,v+delta[k])))
   },start)
