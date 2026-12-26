@@ -24,6 +24,29 @@ with sync_playwright() as pw:
         p.screenshot(path=qa/f'{name}.png')
     for w,h in sizes:
         p.set_viewport_size({'width':w,'height':h})
+        p.wait_for_timeout(120)
+        dims=p.evaluate("""() => {
+          const cover=document.querySelector('#cover')
+          const rect=sel=>document.querySelector(sel).getBoundingClientRect()
+          return [cover.scrollHeight,cover.scrollWidth, rect('.cover-actions').bottom,
+                  rect('.play-button').bottom, rect('#game-title img').top]
+        }""")
+        print('cover',w,h,dims,flush=True)
+        assert dims[1]<=w and dims[2]<=h and dims[4]>=0, (w,h,dims)
+        if w in (1440,390,320,844,768): snap(f'cover-{w}')
+    assert not p.locator('#app').is_visible()
+    assert not p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")
+    tap('#cover [data-act=guide]')
+    assert p.locator('.guide-person').is_visible()
+    close()
+    tap('#cover [data-act=gallery]')
+    assert p.locator('.collection button').count()==9
+    close()
+    p.set_viewport_size({'width':390,'height':844})
+    tap('[data-act=enter]')
+    assert p.locator('.option').count()==3
+    for w,h in sizes:
+        p.set_viewport_size({'width':w,'height':h})
         p.wait_for_timeout(200)
         dim=p.evaluate("""() => {
            const el=selector=>document.querySelector(selector)
@@ -60,7 +83,22 @@ with sync_playwright() as pw:
     tap('[data-act=inbox]')
     tap('.thread[data-id="11"]')
     tap('[data-act=answer][data-id="2"]')
+    saved=p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")
     p.reload()
+    assert '继续本局' in p.locator('#cover [data-act=enter]').inner_text()
+    snap('cover-resume')
+    p.keyboard.press('b')
+    tap('#cover [data-act=restart]')
+    tap('#dialog .secondary')
+    assert p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")==saved
+    tap('#cover [data-act=enter]')
+    assert p.locator('.changes').count()==1
+    tap('[data-act=menu]')
+    tap('#dialog [data-act=home]')
+    assert p.locator('#cover').is_visible()
+    p.keyboard.press('a')
+    assert p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")==saved
+    tap('#cover [data-act=enter]')
     assert p.locator('.changes').count()==1
     tap('.incoming')
     assert '已查看' in p.locator('.attachment').inner_text()
@@ -75,7 +113,7 @@ with sync_playwright() as pw:
     close()
     p.emulate_media(reduced_motion='no-preference')
     tap('[data-act=settings]')
-    tap('[data-act=restart]')
+    tap('#dialog [data-act=restart]')
     tap('#dialog [data-act=new]')
     p.locator('.option').first.wait_for()
     tap('.option')
@@ -89,6 +127,7 @@ with sync_playwright() as pw:
     assert '立即显示' in p.locator('[data-act=speed]').inner_text()
     close()
     p.reload()
+    p.keyboard.press('Enter')
     assert p.locator('.option').count()==3
     assert not errors,errors
     print('Attachments, starring, directory, search, day order, resume, keyboard, callback, replay, motion and timing OK')

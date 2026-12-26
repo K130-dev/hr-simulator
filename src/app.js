@@ -1,3 +1,4 @@
+import { titleScreen, guide } from './cover.js'
 import { metrics, times, days, priorities, hints, profiles, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
 import { team, portrait, sheet } from './team.js'
 import { icon } from './icons.js'
@@ -39,12 +40,31 @@ const delivered=()=>Array.from({length:(game.day+1)*2},(_,i)=>i)
 const threads=pid=>delivered().filter(i=>eventAt(game,i).who===pid)
 const star=id=>store.favorites.includes(id)
 const count=()=>Object.keys(store.archive).length
+const cover=$('#cover')
+
+function home() {
+  stopTimers()
+  modal.close()
+  hidePanel()
+  $('#app').hidden=true
+  cover.innerHTML=titleScreen(game,count(),sound)
+  cover.hidden=false
+  cover.scrollTop=0
+}
+
+function openDesk() {
+  cover.hidden=true
+  cover.replaceChildren()
+  $('#app').hidden=false
+  switchTo(game.contact)
+}
+
 function start() {
   game=newGame(store.recent)
   store.recent=[...store.recent.slice(-1),{arcs:game.arcs,singles:game.singles}]
   mode='chats'
   query=''
-  switchTo(game.contact)
+  openDesk()
 }
 
 function statusbar() {
@@ -307,6 +327,7 @@ function settings() {
     <button data-act="music">背景音乐 <span>${sound?'已开启':'已关闭'}</span></button>
     <button data-act="speed">消息速度 <span>${store.fast?'立即显示':'模拟打字'}</span></button>
     <button data-act="status">玩法与状态 ${icon('next')}</button>
+    <button data-act="home">返回封面 ${icon('home')}</button>
     <button data-act="restart">重新开始 ${icon('repeat')}</button></div>
     <p class="muted">进度与结局只保存在当前浏览器。键盘 A / B / C 可快捷回复。</p>`)
 }
@@ -348,7 +369,7 @@ function result(target) {
     <div class="tally">${priorities.map((s,i)=>`<span>${s}<b>${tally[i]}</b></span>`).join('')}</div>
     <button class="details-link" data-act="report-log">${icon('history',17)}回看六次决定</button>
     <button class="primary" data-act="share">${icon('share',19)}保存分享卡</button>
-    <button class="secondary" data-act="${game.sequence.length===6?'new':'close'}">${game.sequence.length===6?'再玩一局':'继续本局'}</button></div></div>`, 'result')
+    <button class="secondary" data-act="${game.sequence.length===6?'new':'close'}">${game.sequence.length===6?'再玩一局':cover.hidden?'继续本局':'返回封面'}</button></div></div>`, 'result')
   preparePoster()
 }
 async function preparePoster() {
@@ -372,11 +393,20 @@ function shareCard() {
     '<img id="poster" alt="准备图片中…">'}<button class="details-link" data-act="back-result">返回画像</button></div>`,'share-page')
   if(!poster) preparePoster()
 }
+function audioState(){
+  if(cover.hidden) statusbar()
+  else {
+    const toggle=cover.querySelector('[data-act=audio]')
+    toggle.innerHTML=icon(sound?'speaker':'mute')
+    toggle.setAttribute('aria-label',sound?'关闭音乐':'开启音乐')
+    toggle.setAttribute('aria-pressed',String(sound))
+  }
+}
 function soundToggle(){
   sound=!sound
-  if(sound)audio.play().catch(()=>{sound=false;statusbar();toast('音乐暂时无法播放')})
+  if(sound)audio.play().catch(()=>{sound=false;audioState();toast('音乐暂时无法播放')})
   else audio.pause()
-  statusbar()
+  audioState()
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)audio.pause()
@@ -390,7 +420,11 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape')hidePanel()
-  if(modal.open || e.target.matches('input') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.body.className)return
+  if(!cover.hidden && !modal.open && e.target===document.body && e.key==='Enter' && !e.repeat) {
+    cover.querySelector('[data-act=enter]').click()
+    return
+  }
+  if(!cover.hidden || modal.open || e.target.matches('input') || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.body.className)return
   const pos='abc'.indexOf(e.key.toLowerCase())
   if(pos!==-1)document.querySelectorAll('.option')[pos]?.click()
 })
@@ -404,6 +438,9 @@ document.addEventListener('click',async e=>{
   if(!b || b.disabled)return
   const id=Number(b.dataset.id)
   switch(b.dataset.act){
+    case 'enter':if(game && game.sequence.length<6)openDesk();else start();break
+    case 'home':home();break
+    case 'guide':show('怎么玩',guide());break
     case 'answer':respond(id);break
     case 'skip':finish();break
     case 'thread':switchTo(id);break
@@ -414,7 +451,8 @@ document.addEventListener('click',async e=>{
     case 'settings':settings();break
     case 'menu':show('工作台',`${progress()}${journalLinks()}
       <div class="settinglist"><button data-act="bio" data-id="${game.contact}">${team[game.contact].name} 的档案${icon('profile')}</button>
-      <button data-act="status">玩法与状态 ${icon('next')}</button><button data-act="settings">游戏设置 ${icon('settings')}</button></div>`);break
+      <button data-act="status">玩法与状态 ${icon('next')}</button><button data-act="settings">游戏设置 ${icon('settings')}</button>
+      <button data-act="home">返回封面 ${icon('home')}</button></div>`);break
     case 'speed':store.fast=!store.fast;save();if(store.fast)finish();settings();break
     case 'audio':soundToggle();break
     case 'music':soundToggle();settings();break
@@ -437,9 +475,8 @@ document.addEventListener('click',async e=>{
     case 'back-result':result(currentReport);break
     case 'share':shareCard();break
     case 'native':try{await navigator.share({files:[poster.file]})}catch(error){if(error.name!=='AbortError')toast('请长按图片保存')};break
-    case 'restart':show('重新开始？','<p class="intro">本局聊天将清空，已解锁的结局会保留。</p><button class="primary" data-act="new">开始新的一周</button><button class="secondary" data-act="close">继续本局</button>');break
+    case 'restart':show('重新开始？','<p class="intro">本局聊天将清空，已解锁的结局会保留。</p><button class="primary" data-act="new">开始新的一周</button><button class="secondary" data-act="close">取消</button>');break
     case 'new':start();break
   }
 })
-if(game)switchTo(game.contact)
-else start()
+home()

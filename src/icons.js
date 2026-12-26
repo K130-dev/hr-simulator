@@ -1,4 +1,6 @@
 const defs = {
+  play:'<path fill="currentColor" stroke-width="3" d="M5 3 21 12 5 21Z"/>',
+  home:'<path d="m2 11 10-9 10 9m-3-2v12h-5v-7h-4v7H5V9"/>',
   heart:'<path fill="#ff7375" d="M12 21 3 12C-2 5 6 0 12 6 18 0 26 5 21 12Z"/><path d="M5.5 9q0-2 2-2" stroke="white"/>',
   approval:'<path d="m12 1.5 3.3 6.3 7.2 1.2-5.2 5.2 1.1 7.3-6.4-3.4-6.4 3.4 1.1-7.3L1.5 9l7.2-1.2z" fill="#ffce43"/><path d="m10 10 1.6-3" stroke="white"/>',
   energy:'<path d="M12 2h8l-6.5 8h6L7 23l3-10H4z" fill="#65d8ae"/>',

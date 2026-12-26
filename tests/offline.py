@@ -25,6 +25,9 @@ with sync_playwright() as p:
             page.locator(sel).first.click()
         def snap(name):
             page.screenshot(path=qa / f'chat-{width}-{name}.png')
+        assert page.locator('#cover').is_visible()
+        assert not page.locator('#app').is_visible()
+        click('[data-act=enter]')
         click('.identity')
         snap('bio')
         click('#dialog [data-act=close]')
@@ -55,6 +58,12 @@ with sync_playwright() as p:
         click('[data-act=report-log]')
         assert page.locator('.recap article').count()==6
         click('[data-act=back-result]')
+        click('#dialog [data-act=close]')
+        click('[data-act=menu]')
+        click('#dialog [data-act=home]')
+        assert '开始新一周' in page.locator('.play-button').inner_text()
+        click('#cover [data-act=result]')
+        page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         click('[data-act=new]')
         assert page.locator('.reply-title span').inner_text() == '决策 1 / 6'
         click('[data-act=menu]')
