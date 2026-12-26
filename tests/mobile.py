@@ -86,19 +86,25 @@ with sync_playwright() as pw:
     assert p.locator('[data-act=favorite]').get_attribute('aria-pressed')=='true'
     tap('[data-act=inbox]')
     snap('mobile-inbox')
+    assert p.locator('.todo .thread').count()==2 and p.locator('.answered').count()==0
+    assert p.locator('.todo h3 b').inner_text()=='2'
+    p.fill('#search','Kevin')
+    assert not p.locator('#threads .thread').count()
     tap('[data-act=directory]')
     assert p.locator('.thread').count()==15
     p.locator('#search').fill('研发部')
     assert p.locator('.thread').count()==2
     tap('.thread[data-id="3"]')
     assert 'Kevin' in p.locator('#dialog .nameplate').text_content()
-    tap('#dialog [data-act=thread]')
-    assert 'Kevin' in p.locator('.identity').inner_text()
-    tap('.incoming')
+    assert not p.locator('#dialog [data-act=thread]').count()
+    assert '本周还没有发来消息' in p.locator('#dialog').inner_text()
+    tap('[data-act=back-directory]')
+    tap('[data-act=directory]')
     assert 'Ethan' in p.locator('.identity').inner_text()
-    tap('[data-act=inbox]')
+    assert p.locator('.todo .thread').count()==2
     tap('.thread[data-id="11"]')
     tap('[data-act=answer][data-id="2"]')
+    assert p.locator('.answered .thread').count()==1 and p.locator('.todo .thread').count()==1
     saved=p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")
     p.reload()
     assert '继续本局' in p.locator('#cover [data-act=enter]').inner_text()
@@ -121,12 +127,43 @@ with sync_playwright() as pw:
     assert p.locator('.changes').count()==1
     tap('.incoming')
     assert '已查看' in p.locator('.attachment').inner_text()
+    original=p.locator('.option span').first.inner_text()
     p.keyboard.press('a')
+    assert not p.locator('.todo').count() and p.locator('.inbox-done').count()==1
     tap('[data-act=advance]')
     assert 'George' in p.locator('.identity').inner_text()
-    tap('.linked')
+    assert original in p.locator('#context').inner_text()
+    assert '周一' in p.locator('#context').inner_text() and 'Ethan' in p.locator('#context').inner_text()
+    assert '回访' in p.locator('.todo .current').inner_text()
+    for w,h in sizes:
+        p.set_viewport_size({'width':w,'height':h})
+        p.wait_for_timeout(90)
+        assert p.evaluate('''() => {
+            const get=s=>document.querySelector(s).getBoundingClientRect()
+            const card=get('#context .linked'),box=get('#scroll')
+            return card.width>0 && card.top>=0 && card.bottom<=box.top+1 && box.height>70 &&
+                get('.option:last-child').bottom<=innerHeight+1 && document.documentElement.scrollWidth<=innerWidth
+        }'''),(w,h)
+    p.set_viewport_size({'width':390,'height':844})
+    snap('mobile-callback')
+    tap('#context .linked')
     assert 'Ethan' in p.locator('.recap article').inner_text()
+    assert original in p.locator('.recap article').inner_text() and '12 个岗位' in p.locator('.recap article').inner_text()
     close()
+    tap('[data-act=inbox]')
+    tap('.todo .thread[data-id="3"]')
+    assert p.locator('#context .linked').count()==0
+    second=p.locator('.option[data-id="1"] span').inner_text()
+    tap('.option[data-id="1"]')
+    tap('.incoming')
+    assert original in p.locator('#context').inner_text()
+    p.reload()
+    tap('#cover [data-act=enter]')
+    assert original in p.locator('#context').inner_text()
+    tap('.option')
+    tap('[data-act=advance]')
+    assert '周三' in p.locator('#context').inner_text() and second in p.locator('#context').inner_text()
+    assert 'Kevin' in p.locator('.identity').inner_text()
     tap('.meters')
     assert p.locator('.info-row').count()==3
     close()

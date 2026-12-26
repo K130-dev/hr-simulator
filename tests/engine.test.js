@@ -75,7 +75,8 @@ test('729 decision patterns × 8 message orders reach all 12 endings',()=>{
     }
   }
   assert.equal(ids.size,12)
-  assert.equal(profiles.filter(p=>p.hidden).length,6)
+  assert.equal(profiles.filter(p=>p.hidden).length,3)
+  assert.equal(profiles.filter(p=>!p.hidden && !p.extreme).length,6)
   assert.equal(profiles.filter(p=>p.extreme).length,3)
 })
 test('No repeated themes from the prior two games or competing threads for one person',()=>{
@@ -98,18 +99,37 @@ test('No repeated themes from the prior two games or competing threads for one p
   }
 })
 
-test('Only severe outcomes override a profile, even in a high-effort week',()=>{
+test('Extreme outcomes use final scores, including weeks with mixed answers',()=>{
   const game={...newGame([],()=>.999),sequence:[0,1,2,3,4,5]}
-  for (const [code,id] of [['000000',9],['111111',10],['222222',11],
-    ['000001',0],['111110',1],['222220',2],['222221',11]]) {
+  for(const [code,id] of [['000000',9],['111111',10],['222222',11],
+    ['010020',9],['111212',10],['222220',11],['000011',0],['111100',1],['222200',11]]) {
     game.answers=Array.from(code,Number)
     assert.equal(evaluate(game).profile.id,id,code)
+    if(code==='000011')assert.equal(stats(game)[0],60)
   }
-  // Same choices, less work in a different set of cases.
+  // Four coordination choices exhaust a busy week but can work in a lighter one.
   const lighter={...newGame([],()=>.001),sequence:game.sequence,answers:game.answers}
   assert.ok(stats(lighter)[2]>0)
   assert.equal(evaluate(lighter).profile.id,2)
   assert.equal(stats(game)[2],0)
+})
+
+test('Hidden endings require specific arcs even when priorities are perfectly balanced',()=>{
+  const game=newGame([],()=>.999)
+  for(const [code,id] of [['102120',6],['021012',7],['012012',8],['001122',5],
+    ['112212',1],['000112',0],['102020',3],['120121',4],['201221',2]]){
+    game.answers=Array.from(code,Number)
+    assert.equal(evaluate(game).profile.id,id,code)
+  }
+})
+
+test('Completed awards in both earlier save formats keep their rules',()=>{
+  const game=newGame([],()=>.999)
+  for(const [code,id] of [['000000',9],['111111',10],['222222',11],
+    ['000001',0],['111110',1],['222220',2],['222221',11],['001122',8]]) {
+    game.answers=Array.from(code,Number)
+    assert.equal(evaluate({...game,demo4Award:true}).profile.id,id,code)
+  }
   for(let i=0;i<3;i++){
     game.answers.fill(i)
     assert.equal(evaluate({...game,legacyAward:true}).profile.id,i)
@@ -123,12 +143,13 @@ test('Coordination fatigue follows the real click order. It never rewrites a pas
       g.contact=eventAt(g,index).who
       assert.ok(answer(g,index,2))
       const k=g.sequence.length
-      assert.equal(coordinationCost(g,index),[0,0,0,3,6,9][k-1])
-      if(k<6)assert.ok(stats(g)[2]>0)
+      assert.equal(coordinationCost(g,index),[0,0,4,8,12,16][k-1])
+      if(k<4)assert.ok(stats(g)[2]>0)
+      if(k>=5)assert.equal(stats(g)[2],0)
     }
     advance(g)
   }
-  assert.deepEqual(g.sequence.map(i=>coordinationCost(g,i)),[0,0,0,3,6,9])
+  assert.deepEqual(g.sequence.map(i=>coordinationCost(g,i)),[0,0,4,8,12,16])
   assert.equal(stats(g)[2],0)
   assert.equal(evaluate(g).profile.english,'BURNOUT')
 })

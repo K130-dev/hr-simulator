@@ -68,7 +68,19 @@ input[type=search]{flex:1;color:var(--ink);font-size:14px;outline:none}
 .current time{color:#504765}
 .preview,.me small{color:var(--grey);font-size:14px;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .current .preview{color:#494051}
-.pending{font-size:12px;color:#6747a5;flex:none}
+#threads h3,.inbox-done{display:flex;align-items:center;gap:7px;font-size:14px;line-height:22px;padding:7px 10px 11px}
+.todo .thread{margin-bottom:10px}
+.todo h3{color:#54338e}
+.todo h3 b{margin-left:auto;background:var(--yellow);border:1.5px solid var(--ink);color:var(--ink);min-width:23px;text-align:center;border-radius:7px;font:700 14px/20px Arial}
+.todo .thread:not(.current){border-color:#d7d3c8;background:#fff}
+.todo .thread:not(.current):hover{border-color:var(--ink);background:#fff8d7}
+.unread-dot{width:10px;height:10px;background:#ff655c;border:1.4px solid var(--ink);border-radius:50%;flex:none}
+.answered{margin-top:21px;padding-top:9px;border-top:1px solid #d7d3c8}
+.answered h3 small{margin-left:auto;font-weight:400;color:#64615b}
+.answered .thread{padding-block:8px}
+.answered .portrait{height:39px;width:39px}
+.inbox-done{color:#17624e;background:#d7f6e7;padding:11px 13px;border-radius:9px;font-weight:bold}
+.no-chat{text-align:center;margin:0 0 14px}
 .me{padding:17px 22px max(18px,env(safe-area-inset-bottom));border-top:1.5px solid #d4d2ca;gap:12px}
 .me .portrait{width:42px;height:42px}
 .me .ico{margin-left:auto}
@@ -90,7 +102,18 @@ input[type=search]{flex:1;color:var(--ink);font-size:14px;outline:none}
 #conversation{width:min(100%,960px);margin:auto;padding:0 var(--pad) 22px}
 .timestamp{display:flex;align-items:center;justify-content:center;padding:20px 0;font-size:13px;font-weight:500;color:#74736d;line-height:1.2;gap:12px}
 .timestamp::before,.timestamp::after{content:"";width:36px;border-top:1px solid #cbc8bf}
-.linked{display:flex;width:fit-content;margin:0 auto 14px;padding:4px 10px;background:#eee5ff;border-radius:6px;color:#4a3b78;font-size:13px}
+.timestamp b{font-weight:600;color:#454141}
+#context:not(:empty){flex:none;background:var(--paper);padding:10px var(--pad);border-bottom:1px solid #d2ccdb}
+.linked{display:flex;max-width:900px;width:100%;margin:0 auto;background:#f0ebff;border-left:4px solid #7954ce;border-radius:5px 10px 10px 5px;padding:9px 12px;gap:10px;color:#503582;text-align:left}
+.linked:hover{background:#e7dfff}
+#conversation .linked{margin-bottom:16px}
+.context-body{flex:1}
+.context-line,.context-line strong{display:flex;align-items:center;gap:6px}
+.context-line{justify-content:space-between;flex-wrap:wrap;row-gap:0}
+.context-line strong{font-size:14px}
+.context-line small{font-size:13px}
+.last-choice{display:block;font-size:14px;color:#362b4a;margin-top:3px;line-height:1.5}
+.recap p.recap-sent{margin:10px 0 5px;background:#f0ebff;padding:7px 10px;border-radius:7px}
 .message{display:flex;gap:13px;align-items:flex-start}
 .message+.message{margin-top:20px}
 .face{cursor:pointer}
@@ -361,6 +384,11 @@ dialog.result{max-width:min(91vw,825px)}
   .thread-tools{margin-left:auto;gap:0}
   .thread-tools svg{width:19px}
   #conversation{padding-bottom:16px}
+  #context:not(:empty){padding:6px var(--pad)}
+  .linked{padding:6px 8px;gap:5px}
+  .context-line strong,.last-choice{font-size:13px}
+  .context-line small{font-size:12px}
+  .context-line strong svg{display:none}
   .timestamp{font-size:12px;padding-block:14px}
   .message{gap:9px}
   .message+.message{margin-top:14px}
@@ -442,7 +470,12 @@ dialog.result{max-width:min(91vw,825px)}
   #inbox{display:none}
   .show-inbox #inbox{display:flex;position:fixed;inset:0;z-index:3;border:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
   .mobileonly{display:inline-flex}
-  main{flex:1;display:grid;grid-template-columns:55% 45%;grid-template-rows:54px 1fr}
+  main{flex:1;display:grid;grid-template-columns:55% 45%;grid-template-rows:54px auto minmax(0,1fr)}
+  #context:not(:empty){padding:4px 9px}
+  .linked{padding:5px 8px;gap:5px}
+  .context-line strong,.last-choice{font-size:12px}
+  .context-line small{font-size:11px}
+  .context-line strong svg{display:none}
   #contact{justify-content:flex-start;height:auto;padding:0 8px;margin:0;border-bottom:var(--border);gap:6px}
   .inbox-toggle{position:relative;width:29px}
   .inbox-toggle .badge{position:absolute;right:-2px;top:0;font-size:11px;min-width:16px;height:16px}
@@ -459,7 +492,7 @@ dialog.result{max-width:min(91vw,825px)}
   .attachment strong{font-size:13px}
   .attachment .ico{display:none}
   #conversation{padding-bottom:max(12px,env(safe-area-inset-bottom))}
-  #composer{grid-row:1/3;grid-column:2;border:0;border-left:var(--border);padding:12px 14px max(14px,env(safe-area-inset-bottom));overflow:auto;align-content:center}
+  #composer{grid-row:1/4;grid-column:2;border:0;border-left:var(--border);padding:12px 14px max(14px,env(safe-area-inset-bottom));overflow:auto;align-content:center}
   .option{font-size:14px;min-height:44px;gap:7px;padding:7px 9px}
   .option .ico{display:none}
   .option b{width:23px;height:23px;font-size:15px}
@@ -689,7 +722,7 @@ dialog.result{max-width:min(91vw,825px)}
 .collection button svg{flex-shrink:0}
 .severe .lean{background:#ffaf91}
 .energy.depleted .track i{background:#da4630}
-.energy.depleted .metric{color:#ad3019}
+.stat.depleted .metric{color:#ad3019}
 .workload{text-align:center;font-size:12px;color:#8c4223;margin-top:5px}
 .report-body{min-width:0}
 @media(max-width:760px) {

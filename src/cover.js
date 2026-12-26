@@ -77,9 +77,9 @@ export function titleScreen(game, unlocked, sound, switching) {
 
 export function guide(name) {
   return `<div class="guide-person">${portrait(0)}<div><b>${escapeText(name||"你的工牌")}</b><p>你是上海办公室的 HRBP。</p></div></div>
-    <p class="intro">选一位主角，输入名字或昵称，打卡上班。周一、周三、周五，各有两位同事找你。先回谁由你决定。点开附件了解情况，再选一句你想回的话。</p>
-    <p class="intro">今天回的消息，可能让另一位同事过两天来找你。留意员工信任、高层认可和自己的精力。反复协调双方会越来越累。</p>
-    <p class="intro">回复 6 次就能拿到你的 HR 画像。共 ${profiles.length} 种结局，其中有 ${profiles.filter(p=>p.extreme).length} 种罕见的极端结局。</p>
+    <p class="intro">选一位主角，输入名字或昵称，打卡上班。周一、周三、周五，各有两位同事找你。在「待回复」里选一位，点开附件了解情况，再选一句你想回的话。已回复的消息可以随时回看。</p>
+    <p class="intro">过两天，另一位同事可能会跟进同一件事。点聊天上方的回访提示，就能重温你上次的决定。留意员工信任、高层认可和自己的精力。反复协调双方会越来越累。</p>
+    <p class="intro">回复 6 次就能拿到你的 HR 画像。共 ${profiles.length} 种结局，其中有 ${profiles.filter(p=>p.extreme).length} 种极端结局。</p>
     <p class="intro">两位主角都有完整的 12 种结局，选择角色不影响判定。名字会印在分享卡上。存档只留在当前浏览器，同一设备上的玩家可以在图鉴里看到之前的名字。</p>
     <button class="primary" data-act="close">知道了</button>`
 }

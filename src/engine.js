@@ -42,10 +42,10 @@ export const profiles = [
     ['你把每一方的难处都揽在身上，','留给自己的精力，已经见底。'],
     '你太擅长替双方找出路，连休息都成了可以让步的条件。你也有权暂停、拒绝，或者让别人接手。']
 ].map(([name,english,color,quote,lines,note],id)=>({
-  id,name,english,color,quote,lines,note,hidden:id>=6,extreme:id>=9
+  id,name,english,color,quote,lines,note,hidden:id>=6 && id<9,extreme:id>=9
 }))
 
-export const hints = ['从个人到制度','先经营，再关怀','三方均衡','当团队不再说真话','承诺超过了资源','谁来照顾你的精力？']
+export const hints = ['从个人到制度，兼顾经营','先经营，再关怀，也找共益','同一起点，不同回访','当团队不再说真话','承诺超过了资源','谁来照顾你的精力？']
 export const profileType = p=>p.extreme?'极端结局':p.hidden?'隐藏结局':'职业画像'
 export const rounds = 6
 export const two = n => String(n).padStart(2, '0')
@@ -63,6 +63,9 @@ export const times = ['09:12', '09:10', '10:24', '10:21', '15:40', '15:37']
 export const days = ['周一','周三','周五']
 export const metrics = ['员工信任','高层认可','个人精力']
 export const start = [64, 65, 86]
+export const redLine = 60
+export const baseChanges = [[-6,8,-3],[10,-5,-7],[5,4,-15]]
+const oldChanges = [[-5,9,-3],[10,-4,-7],[5,4,-11]]
 
 export function newGame(recent = [], random = Math.random) {
   const candidates = (items, field) => {
@@ -105,22 +108,32 @@ export function evaluate(game) {
   if (answers.length !== rounds || answers.includes(null)) throw new Error('请先完成所有决策')
   const tally = priorities.map((_, i) => answers.filter(v => v === i).length)
   const [org, people, shared] = tally
-  const bothArcs = (from, to) => ['a', 'b'].every(k =>
-    answers[layout.indexOf(k)] === from && answers[layout.indexOf(k.toUpperCase())] === to)
-  // Only the completed week is scored. A saved award from an earlier release stays earned.
+  const openings = ['a','b'].map(k=>answers[layout.indexOf(k)])
+  const callbacks = ['A','B'].map(k=>answers[layout.indexOf(k)])
+  const bothArcs = (from, to) => openings.every(x=>x===from) && callbacks.every(x=>x===to)
+  const [trust,approval,energy] = stats(game)
   let id
-  if (!game.legacyAward) {
-    const [trust,approval,energy]=stats(game)
-    if (energy===0) id=11
-    else if (trust<40) id=9
-    else if (approval<45) id=10
-  }
-  if (id===undefined) {
-    if (bothArcs(1, 2)) id = 6
-    else if (bothArcs(0, 1)) id = 7
-    else if (tally.every(x => x === 2)) id = 8
-    else if (Math.max(...tally) >= 4) id = tally.findIndex(x => x >= 4)
-    else id = org === people ? 5 : org > people ? 3 : 4
+  if (game.legacyAward || game.demo4Award) {
+    // Completed saves retain the rules in force when their cards were earned.
+    if (!game.legacyAward && energy===0) id=11
+    else if (!game.legacyAward && trust<40) id=9
+    else if (!game.legacyAward && approval<45) id=10
+    else if (bothArcs(1,2)) id=6
+    else if (bothArcs(0,1)) id=7
+    else if (tally.every(x=>x===2)) id=8
+    else if (Math.max(...tally)>=4) id=tally.findIndex(x=>x>=4)
+    else id=org===people ? 5 : org>people ? 3 : 4
+  } else if (energy===0) id=11
+  else if (trust<redLine) id=9
+  else if (approval<redLine) id=10
+  else if (bothArcs(1,2) && org>0) id=6
+  else if (bothArcs(0,1) && shared>0) id=7
+  else if (tally.every(x=>x===2) && openings[0]===openings[1] && callbacks[0]!==callbacks[1]) id=8
+  else if (org===people) id=5
+  else {
+    // A recurring priority needs evidence at both the opening and follow-up stage.
+    const focus=tally.findIndex((n,k)=>n>=4 || (n===3 && openings.includes(k) && callbacks.includes(k)))
+    id=focus>=0 ? focus : org>people ? 3 : 4
   }
   const lean = org === people && shared === org ? '多方平衡'
     : shared >= Math.max(org, people) || org === people ? '倾向兼顾双方'
@@ -147,17 +160,17 @@ export function coordinationCost(game,index) {
   const order=orderOf(game)
   const pos=order.indexOf(index)
   const earlier=order.slice(0,pos<0?order.length:pos).filter(i=>game.answers[i]===2).length
-  return Math.max(0,earlier-2)*3
+  return game.demo4Award ? Math.max(0,earlier-2)*3 : Math.max(0,earlier-1)*4
 }
 
 // Initiative has a cost. Complex cases consume more energy, even for the same priority.
 export function changes(game,index) {
   const scene=eventAt(game,index)
   const choice=game.answers[index]
-  const [trust,approval,effort]=[[ -5,9,3 ],[10,-4,7],[5,4,11]][choice]
+  const [trust,approval,energy]=(game.legacyAward || game.demo4Award ? oldChanges : baseChanges)[choice]
   const strain=scene.options[choice].cost
   const weight=scene.file?2:0
-  return [trust+(choice===1?weight:0), approval+(choice===0?weight:0), -effort-strain-weight-coordinationCost(game,index)]
+  return [trust+(choice===1?weight:0), approval+(choice===0?weight:0), energy-strain-weight-coordinationCost(game,index)]
 }
 
 export function stats(game) {

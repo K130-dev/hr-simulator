@@ -1,8 +1,9 @@
 import {makePoster,avatar as award,setHeroSheets} from '../src/poster.js'
 import {changes} from '../src/engine.js'
 setHeroSheets()
-let hero='female'
-import {arcs,singles,team,newGame,evaluate,stats,eventAt,profiles,priorities,two,days,short,byId,code,rule,labels,topic,concern,sideFocus,pct,sample,counts,equal,orderEffect,deckCount,pairCount,arcKey,subKey,endKey,branchKey,scenes,lookup,desc,choiceDelta,exampleText,review,mark,avatar,kind,idTag,mini,matrix,metricTable} from './data.mjs'
+const coverage=__COVERAGE__
+let hero='female',allDecks=true
+import {arcs,singles,team,newGame,evaluate,stats,eventAt,profiles,priorities,two,days,short,byId,code,rule,labels,topic,concern,sideFocus,pct,sample,counts,groups,costInfo,orderEffect,deckCount,pairCount,arcKey,subKey,endKey,branchKey,scenes,lookup,desc,choiceDelta,exampleText,review,mark,avatar,kind,idTag,mini,matrix,metricTable} from './data.mjs'
 import {book} from './print.mjs'
 const $=s=>document.querySelector(s)
 const tabs=['本周推演','主线分支','独立事件','结局判定','抽取与评分','评审笔记']
@@ -31,8 +32,10 @@ function paint(same=false){
 const credits=i=>`<div class="credit">${idTag('E'+two(i+1))} ${profiles[i].extreme?'极端':profiles[i].hidden?'隐藏':'普通'}</div>`
 function slot(i){
  const s=eventAt(game,i),v=game.answers[i],k=lookup(s)
+ const parent=s.follows && eventAt(game,s.source)
  return `<article class="event slot${i}"><div class="row"><em>${labels[i]}</em><button class="link" data-info="${k}" data-pos="${i}">查看对话 ↗</button></div>
  <div class="eventface">${avatar(s.who)}<div><b>${s.title}</b><small>${team[s.who].name} · ${k}</small></div></div>
+ ${parent?`<button class="previous" data-info="${lookup(parent)}" data-pos="${s.source}">${days[s.source>>1]} · ${team[parent.who].first}　${parent.title} ↗</button>`:''}
  <div class="picker" role="group" aria-label="${s.title}的选择">${list(short,(t,j)=>`<button class="k${j}" aria-pressed="${j===v}" data-pick="${i}-${j}">${j===v?'✓ ':''}${t}</button>`)}</div>
  <p>${s.options[v].label}</p></article>`
 }
@@ -67,14 +70,19 @@ function extras(){
  <div class="extras">${list(singles,(s,i)=>`<button data-info="${subKey(i)}" class="sidebox"><div class="row">${mini(s.who)}${idTag(subKey(i))}</div><h3>${s.title}</h3><p>${s.situation}</p><div class="sideask">${s.ask}</div></button>`)}</div>`
 }
 function endings(){
- return `${heading('12 个结局，两位主角各一套卡片','按下表顺序匹配，命中即停止。点画像可切换男女主角并下载卡片，点「载入推演」查看一条能触发它的路线。')}
- <article class="alert"><b>极端结局优先。</b>先看精力、员工信任和高层认可，再看主线与取向。以下数字固定使用「十二个岗位」和「AI 接手夜班」搭配 S01、S02 的示例周。不同故事的精力成本会影响燃尽条件。</article>
+ const values=allDecks?coverage.totals:counts,total=allDecks?coverage.combinations:729
+ const format=n=>n.toLocaleString('en-US')
+ return `${heading('12 个结局，两位主角各一套卡片','按表格顺序判定，命中即停止。点画像查看分享卡，点「载入推演」试走对应路线。',note('RULE'))}
+ <div class="scope" role="group" aria-label="统计范围">
+   <button data-scope="all" aria-pressed="${allDecks}">全部开局</button><button data-scope="sample" aria-pressed="${!allDecks}">示例周</button>
+ </div>
+ <div class="distribution" aria-live="polite">${list(groups(values),([title,n])=>`<div><strong>${title}结局</strong><b>${pct(n,total)}</b><small>${format(n)} 种</small></div>`)}</div>
+ <p class="legend">${allDecks?`每种开局等权统计，${format(coverage.decks)} 种开局 × 729 种回复，共 ${format(total)} 条路线。`:'固定「十二个岗位」「AI 接手夜班」「倒挂的工资条」「空白的请假单」，共 729 种回复。'}占比按路线数计算，实际玩家的选择会有差异。</p>
  <div class="endtable">${list(byId,i=>`<section>
  <button data-profile="${i}" class="endname">${award(profiles[i],hero)}<div>${credits(i)}<strong>${profiles[i].name} ↗</strong></div></button>
- <p>${rule[i]}</p><div class="dist"><b>${counts[i]} 种　${pct(counts[i])}</b><span><i style="width:${counts[i]/198*100}%;background:${i>8?'#ca533b':i>5?'#9166c8':'#388478'}"></i></span></div>
+ <p>${rule[i]}</p><div class="dist"><b>${format(values[i])} 种　${pct(values[i],total)}</b><span><i style="width:${values[i]/total/.15*100}%;background:${i>8?'#ca533b':i>5?'#9166c8':'#388478'}"></i></span></div>
  <button data-load="${i}">载入推演</button></section>`)}</div>
- <p class="legend">每题有 3 种取向，六题共有 729 种组合。横条以最多的 198 种为满格，百分比以 729 为分母。只有在每次独立、等概率选择时才对应理论概率，未使用真人数据。</p>
- <div class="teststrip"><b>示例周　普通 618 种</b><b>隐藏 106 种</b><b>极端 5 种</b>${note('RULE')}</div>`
+ <p class="legend">每行横条满格为 15%。同一组回复在不同事件中消耗的精力不同，结局占比也会随开局变化。</p>`
 }
 function rules(){
  return `${heading('随机发生在哪一步？','游戏开局时先定四个题材。玩家之后的回复决定两个回访分支，系统不再为结局掷骰子。',note('RULE'))}
@@ -87,9 +95,9 @@ function rules(){
  <p>先看极端结局，再判断两条主线的搭配和六次回复的取向。每局仍然完成六次回复。打开附件本身不改变数值。</p>
  ${metricTable()}
  <p>每次回复后数值限制在 0 至 100。8 个主线开场自带附件，额外消耗 2 精力，组织选项多加 2 认可，员工选项多加 2 信任。每个选项另有 0 至 4 点精力成本。对话详情显示合计变化，尚未考虑上下限。</p>
- <p>第 4、5、6 次选共益分别再消耗 3、6、9 点精力。六次共益一定燃尽。遇上高消耗事件，五次共益加一次员工也可能燃尽。即使处理顺序改变，累计协调成本相同。</p>
- <p>每组开局分别穷举 729 种取向。5,311 种合法开局中，4,923 种只有三条极端路线，剩下的 388 种有 4 至 7 条。极端组合占比约 0.41% 至 0.96%，不代表真实玩家概率。</p></section>
- <section class="paperblock"><h2>怎样解释立场标签</h2><p>三项各两次显示“多方平衡”。其余情况下，共益并列或单独最高、或组织与员工次数相等，都显示“倾向兼顾双方”。剩下的比较组织和员工次数，显示更多的一方。</p><p>每次加分最多加到 100。交换当天两条消息的处理顺序，729 种组合中有 ${orderEffect} 种的最终信任或认可可能变化，画像都保持不变。</p></section>`
+ <p>${costInfo} 同一天内交换回复顺序，累计协调成本不变。</p>
+ <p>每种开局有 ${coverage.minExtreme} 至 ${coverage.maxExtreme} 条路线会触发极端结局，占 ${pct(coverage.minExtreme)} 至 ${pct(coverage.maxExtreme)}。六次回复后先看精力是否归零，再看信任或认可是否低于 60。</p></section>
+ <section class="paperblock"><h2>怎样解释立场标签</h2><p>三项各两次显示“多方平衡”。其余情况下，共益并列或单独最高、或组织与员工次数相等，都显示“倾向兼顾双方”。剩下的比较组织和员工次数，显示更多的一方。</p><p>每次加分最多加到 100。交换当天两条消息的处理顺序，示例周的 729 种组合中有 ${orderEffect} 种的最终信任或认可可能变化，画像都保持不变。</p></section>`
 }
 function comments(){
  return `${heading('评审笔记','汇总你的批注和四个讨论题。建议仅供评审，游戏规则保持原样。','<button class="primary" data-export>导出笔记</button>')}
@@ -119,7 +127,7 @@ function info(k,pos){
 function profile(i){
  const p=profiles[i]
  focusChoice={profile:i}
- show(`${credits(i)}<h2>${p.name}</h2><p>${p.english}</p><div class="callout"><strong>${rule[i]}。</strong> 示例周命中 ${counts[i]} / 729 种组合。若同时满足多项条件，以判定表中先出现的为准。</div>
+ show(`${credits(i)}<h2>${p.name}</h2><p>${p.english}</p><div class="callout"><strong>${rule[i]}。</strong> 全部开局占 ${pct(coverage.totals[i],coverage.combinations)}，示例周命中 ${counts[i]} / 729 种组合。若同时满足多项条件，以判定表中先出现的为准。</div>
  <div class="heroSwitch"><button data-hero="female">女主角</button><button data-hero="male">男主角</button><a id="cardSave" hidden>下载示例卡</a></div>
  <img id="cardPreview" alt="${p.name} · 分享卡"><h3>结算页评价</h3><p>${p.note}</p>
  <h3>一条示例路线</h3><p>周一看开场一和独立事件，周三看回访一和开场二，周五看回访二和独立事件。</p>
@@ -159,7 +167,7 @@ function pick(v){
  $('[data-pick="'+v+'"]').focus({preventScroll:true})
 }
 function exportNotes(){
- const content=['# HR 模拟器 · 评审笔记','v2.0.0-demo.4 · bd6cee2',...Object.entries(notes).map(([k,t])=>'## '+k+'　'+desc(k)+'\n\n'+t)]
+ const content=['# HR 模拟器 · 评审笔记','v2.0.0-demo.5',...Object.entries(notes).map(([k,t])=>'## '+k+'　'+desc(k)+'\n\n'+t)]
  if(!Object.keys(notes).length)content.push('尚无批注。')
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([content.join('\n\n')],{type:'text/markdown;charset=utf-8'}))
@@ -169,6 +177,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button')
  if(!el)return
  const d=el.dataset
+ if('scope'in d){allDecks=d.scope==='all';paint(true);$('[data-scope="'+d.scope+'"]').focus({preventScroll:true})}
  if('tab'in d){tab=+d.tab;paint()}
  if('close'in d)$('#detail').close()
  if('print'in d)window.print()
@@ -207,4 +216,4 @@ document.addEventListener('click',e=>{
 document.title='HR 模拟器 · 剧情地图与结局判定'
 $('#brand').innerHTML=mark+'<b>HR SIMULATOR</b><span>剧情评审</span>'
 paint()
-$('#paper').innerHTML=book()
+$('#paper').innerHTML=book(coverage)

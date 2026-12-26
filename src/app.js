@@ -1,6 +1,6 @@
 import { cleanName, escapeText, letters, nameLimit, nameScale, playerName } from './player.js'
 import { titleScreen, guide } from './cover.js'
-import { metrics, times, days, priorities, hints, profiles, coordinationCost, rounds, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
+import { metrics, times, days, redLine, priorities, hints, profiles, coordinationCost, rounds, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
 import { team, portrait, sheet } from './team.js'
 import { icon } from './icons.js'
 import { makePoster, setHeroSheets, avatar, heroOf } from './poster.js'
@@ -16,17 +16,19 @@ audio.preload='none'
 audio.loop=true
 audio.src='assets/office.mp3'
 let sound=false, timeout, animation, typing=false, mode='chats', query='', currentReport, poster, token=0
-let store={version:4,archive:{},recent:[],favorites:[],fast:false}
+let store={version:5,archive:{},recent:[],favorites:[],fast:false}
 try {
   const data=JSON.parse(localStorage.getItem(key))
   if(data?.game && data.archive) {
     store=data
     // Keep already-unlocked titles intact. An unfinished game uses the new scoring.
-    if(!store.version) {
+    if((store.version || 0)<5) {
       for (const saved of [store.game,...Object.values(store.archive)]) {
-        if(saved?.sequence?.length===rounds) saved.legacyAward=true
+        if(saved?.sequence?.length!==rounds || saved.legacyAward) continue
+        if(!store.version) saved.legacyAward=true
+        else saved.demo4Award=true
       }
-      store.version=4
+      store.version=5
     }
   }
 } catch {}
@@ -45,7 +47,7 @@ function toast(text) {
 const btn=(act,svg,label,more='')=>`<button class="iconbtn ${act==='hideInbox'?'mobileonly':''}" title="${label}" aria-label="${label}" data-act="${act}" ${more}>${icon(svg)}</button>`
 const openIcon=(pid, klass='')=>`<button class="face ${klass}" data-act="bio" data-id="${pid}" aria-label="${pid?'查看 '+team[pid].name+' 的档案':'查看我的工牌'}">${portrait(pid)}</button>`
 const active=()=>live(game).find(i=>eventAt(game,i).who===game.contact)
-const unread=()=>live(game).filter(i=>!game.read.includes(i)).length
+const pendingCount=()=>live(game).length
 const lastIndex=()=>game.sequence[game.sequence.length-1]
 const delivered=()=>Array.from({length:(game.day+1)*2},(_,i)=>i)
 const threads=pid=>delivered().filter(i=>eventAt(game,i).who===pid)
@@ -73,7 +75,8 @@ function openDesk() {
   cover.hidden=true
   cover.replaceChildren()
   $('#app').hidden=false
-  switchTo(game.contact)
+  // Earlier saves may have been left on a filler chat.
+  switchTo(threads(game.contact).length ? game.contact : eventAt(game,live(game)[0]??lastIndex()).who)
 }
 
 function start(name,hero) {
@@ -132,7 +135,7 @@ function statusbar() {
   const levels=stats(game)
   $('#bar').innerHTML=`<div class="brand"><img src="assets/mark.svg" alt="">HR SIMULATOR</div>
     <button class="meters" data-act="status" aria-label="查看本局状态">
-    ${levels.map((n,i)=>`<span class="stat ${symbols[i]}${i===2&&n<=25?' depleted':''}">${icon(symbols[i],26)}<span class="statbody">
+    ${levels.map((n,i)=>`<span class="stat ${symbols[i]}${(i===2?n<=25:n<redLine)?' depleted':''}">${icon(symbols[i],26)}<span class="statbody">
         <span class="metric">${metrics[i]} <b>${n}</b></span>
         <span class="track"><i style="width:${n}%"></i></span></span></span>`).join('')}
     </button>
@@ -167,64 +170,69 @@ function details() {
     <button class="focuscard" data-act="bio" data-id="${id}">${card(id)}</button>
     ${progress()}${journalLinks()}`
 }
-function threadRow(pid) {
-  const p=team[pid], indexes=threads(pid)
-  const i=indexes[indexes.length-1], sc=i!==undefined && eventAt(game,i)
-  const pending=!!sc && game.answers[i]===null
+// One row per colleague who has actually written this week, even after a callback.
+const subject=sc=>sc.follows ? '回访 · '+sc.follows : sc.title
+function threadRow(i) {
+  const sc=eventAt(game,i),pid=sc.who,p=team[pid]
+  const pending=game.answers[i]===null
   const fresh=pending && !game.read.includes(i)
-  const preview=sc?(pending?(fresh?sc.greeting:sc.ask):sc.options[game.answers[i]].effect):p.last
-  const time=sc?(Math.floor(i/2)===game.day?times[i]:days[Math.floor(i/2)]):'上周五'
+  const time=Math.floor(i/2)===game.day ? times[i] : days[Math.floor(i/2)]
   const chosen=pid===game.contact
   return `<button data-act="thread" data-id="${pid}" class="thread ${chosen?'current':''}" ${chosen?'aria-current="true"':''}>
     ${portrait(pid)}
     <span class="snippet"><span class="line"><strong>${p.name}${star(pid)?icon('star',14):''}</strong><time>${time}</time></span>
-    <span class="line"><span class="preview">${escapeText(preview)}</span>
-      ${fresh?'<span class="badge">1</span>':pending&&!chosen?'<span class="pending">待回</span>':''}</span></span>
+    <span class="line"><span class="preview">${subject(sc)}</span>
+      ${fresh?'<i class="unread-dot" aria-label="未读"></i>':''}</span></span>
   </button>`
-}
-function conversationIds() {
-  const current=[game.day*2,game.day*2+1]
-  const activeIds=current.map(i=>eventAt(game,i).who)
-  const older=game.sequence.slice().reverse().map(i=>eventAt(game,i).who)
-  const other=[5,9,3,4,2,11,1,7,8,13,10,15]
-  const ids=[...new Set([...activeIds,...store.favorites,...older,...other])]
-  const listed=ids.slice(0,Math.max(8,new Set([...activeIds,...store.favorites,...older]).size))
-  if (!listed.includes(game.contact)) listed.splice(2,0,game.contact)
-  return listed
 }
 function sidebarRows() {
   const input=query.trim().toLowerCase()
-  const list = mode==='directory'||input ? team.slice(1).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>p.id) : conversationIds()
-  const matches=list.filter(id=>{
-    const p=team[id]
-    const log=threads(id).map(i=>{
-      const sc=eventAt(game,i)
-      return [sc.greeting,sc.title,sc.situation,sc.ask,sc.options[game.answers[i]]?.label,sc.options[game.answers[i]]?.effect].join(' ')
-    }).join(' ')
-    return [p.dept,p.role,p.name,p.last,log].join(' ').toLowerCase().includes(input)
-  })
-  if (!matches.length) return '<p class="empty">没有找到匹配的会话</p>'
-  return matches.map(id=>mode==='directory'?`
-    <button class="thread" data-act="bio" data-id="${id}">${portrait(id)}<span class="snippet"><strong>${team[id].name}</strong><span class="preview">${team[id].role}</span></span></button>`:threadRow(id)).join('')
+  const match=fields=>fields.join(' ').toLowerCase().includes(input)
+  const starredFirst=(a,b)=>Number(star(b))-Number(star(a))
+  if(mode==='directory') {
+    const people=team.slice(1).filter(p=>match([p.name,p.dept,p.role]))
+      .sort((a,b)=>starredFirst(a.id,b.id)||a.name.localeCompare(b.name))
+    if(!people.length) return '<p class="empty">没有找到匹配的同事</p>'
+    return people.map(p=>`<button class="thread" data-act="bio" data-id="${p.id}">${portrait(p.id)}
+      <span class="snippet"><strong>${p.name}${star(p.id)?icon('star',14):''}</strong>
+      <span class="preview">${p.role}</span></span></button>`).join('')
+  }
+  const ids=[...new Set([...live(game),...game.sequence.slice().reverse()].map(i=>eventAt(game,i).who))]
+  const pending=[],done=[]
+  for(const pid of ids) {
+    const p=team[pid],log=threads(pid)
+    if(input && !match([p.name,p.role,p.dept]) && !log.some(i=>{
+      const sc=eventAt(game,i),sent=sc.options[game.answers[i]]
+      return match([sc.greeting,sc.title,sc.follows,sc.situation,sc.ask,sc.ack,sent?.label,sent?.effect])
+    }))continue
+    const i=log[log.length-1]
+    if(game.answers[i]===null)pending.push(i)
+    else done.push(i)
+  }
+  if(!pending.length && !done.length) return '<p class="empty">本周没有匹配的消息</p>'
+  const rows=items=>items.sort((a,b)=>starredFirst(eventAt(game,a).who,eventAt(game,b).who)).map(threadRow).join('')
+  return `${pending.length?`<section class="todo"><h3>${icon('reply',16)}${days[game.day]}待回复 <b>${pending.length}</b></h3>${rows(pending)}</section>`:''}
+    ${!input && !pending.length?`<div class="inbox-done">${icon('tick',17)}${days[game.day]}的消息都回完了</div>`:''}
+    ${done.length?`<section class="answered"><h3>${icon('history',16)}已回复 <small>可回看</small></h3>${rows(done)}</section>`:''}`
 }
 function inbox() {
-  const directory=mode==='directory', n=unread()
+  const directory=mode==='directory'
   const previous=$('#threads')?.scrollTop || 0
   $('#inbox').innerHTML=`
     <div class="side-title">
-      <h2>${directory?'通讯录':'消息'} ${n&&!directory?`<span class="badge">${n}</span>`:''}</h2>
+      <h2>${directory?'通讯录':'消息'}</h2>
       <div>${btn('directory',directory?'messages':'people',directory?'返回消息':'通讯录')}${btn('hideInbox','close','关闭消息')}</div>
     </div>
-    <label class="searchbox">${icon('search',18)}<input id="search" autocomplete="off" placeholder="${directory?'搜索同事或部门':'搜索联系人或消息'}" type="search"></label>
+    <label class="searchbox">${icon('search',18)}<input id="search" autocomplete="off" placeholder="${directory?'搜索同事或部门':'搜索本周消息'}" type="search"></label>
     <div id="threads">${sidebarRows()}</div>
     <button class="me" data-act="bio" data-id="0">${portrait(0)}<span><strong><bdi>${escapeText(playerName(game))}</bdi><em>我</em></strong><small>HR Business Partner</small></span>${icon('next',19)}</button>`
   $('#search').value=query
   $('#threads').scrollTop=previous
 }
 function contactHeader() {
-  const p=team[game.contact],n=unread()
+  const p=team[game.contact],n=pendingCount()
   $('#contact').innerHTML=`
-    <button data-act="inbox" class="mobileonly iconbtn inbox-toggle" aria-label="打开消息">${icon('left',24)}${n?`<span class="badge">${n}</span>`:''}</button>
+    <button data-act="inbox" class="mobileonly iconbtn inbox-toggle" aria-label="打开消息，${n} 条待回复">${icon('left',24)}${n?`<span class="badge">${n}</span>`:''}</button>
     <button data-act="bio" data-id="${p.id}" class="identity">${portrait(p.id)}
       <span><strong>${p.name}<i class="online"></i></strong><small>${p.role}</small></span></button>
     <div class="thread-tools">${btn('favorite','star',star(p.id)?'取消星标':'星标联系人',`aria-pressed="${star(p.id)}"`)}
@@ -251,10 +259,10 @@ function block(i,stage) {
   const choice=game.answers[i]
   const pending=choice===null
   const latest=lastIndex()===i
-  const history=sc.follows?`<button data-act="linked" data-id="${sc.source}" class="linked">${icon('history',14)}关联对话 · ${sc.follows}</button>`:''
+  const history=sc.follows && !pending ? contextCard(sc,i) : ''
   const group=(stage>=1?bubble(sc.situation):'')+(stage>=2 && sc.file ? fileTile(sc.file,i):'')+(stage>=3?bubble(sc.ask):writing())
   return `<section id="block${i}">
-    <div class="timestamp">${days[Math.floor(i/2)]}　${times[i]}</div>
+    <div class="timestamp">${days[Math.floor(i/2)]} ${times[i]} <b>${sc.title}</b></div>
     ${history}
     ${row(who,bubble(escapeText(sc.greeting)))}
     ${row(0,bubble(sc.ack))}
@@ -263,11 +271,24 @@ function block(i,stage) {
   </section>`
 }
 
+// Keep the earlier decision visible while the player chooses, even when
+// automatic scrolling moves the start of the current conversation offscreen.
+function contextCard(sc,index) {
+  const i=sc.source,origin=eventAt(game,i),sent=origin.options[game.answers[i]]
+  const from=team[origin.who].first,to=team[sc.who].first
+  return `<button data-act="linked" data-id="${i}" class="linked" aria-haspopup="dialog">
+    <span class="context-body"><span class="context-line">
+      <strong>${icon('history',15)}${origin.title} · ${days[Math.floor(index/2)]}回访</strong>
+      <small>${days[Math.floor(i/2)]} · ${from}${from===to?'':' → '+to}</small>
+    </span><span class="last-choice">你当时回复「${sent.label}」</span></span>${icon('next',17)}</button>`
+}
 function messages(stage=3,scroll=true) {
   const pid=game.contact
   const indices=threads(pid)
   const html=indices.map(i=>block(i,i===active()?stage:3)).join('')
-  $('#conversation').innerHTML=html || `<div class="timestamp">上周五</div>${row(pid,bubble(team[pid].last))}`
+  const i=active(),sc=i===undefined ? null : eventAt(game,i)
+  $('#context').innerHTML=sc?.follows ? contextCard(sc,i) : ''
+  $('#conversation').innerHTML=html
   if(scroll) bottom()
 }
 function bottom() {
@@ -299,7 +320,7 @@ function replies(stage=3) {
   } else if(live(game).length) {
     const index=live(game)[0],sc=eventAt(game,index)
     html=`<button class="incoming" data-act="thread" data-id="${sc.who}">${portrait(sc.who)}
-      <span class="snippet"><strong>${team[sc.who].name} <em>待回复</em></strong><span class="preview">${escapeText(sc.greeting)}</span></span>${icon('arrow')}</button>`
+      <span class="snippet"><strong>${team[sc.who].name} <em>待回复</em></strong><span class="preview">${subject(sc)}</span></span>${icon('arrow')}</button>`
   } else {
     html=game.day<2?`<button data-act="advance" class="primary">${icon('calendar')}进入${days[game.day+1]} · 查看新消息 ${icon('arrow')}</button>`:
     `<button data-act="result" class="primary">${icon('trophy',24)}查看我的 HR 画像</button>`
@@ -375,15 +396,18 @@ function show(title,body,kind='') {
 }
 function bio(id) {
   const p=team[id]
+  const action=threads(id).length
+    ? `<button class="primary" data-act="thread" data-id="${id}">${icon('messages')}查看会话</button>`
+    : '<p class="muted no-chat">这位同事本周还没有发来消息</p><button class="secondary" data-act="back-directory">返回通讯录</button>'
   show(id?'同事档案':'我的工牌',`${card(id)}
     <div class="dept">${p.dept}　·　Shanghai</div>
-    ${id?`<button class="primary" data-act="thread" data-id="${id}">${icon('messages')}查看会话</button>`:journalLinks()}`, 'identity-modal')
+    ${id?action:journalLinks()}`, 'identity-modal')
 }
 function info() {
   show('本周状态',`<div class="intro">${escapeText(playerName(game))}，你是上海办公室的 HRBP。周一、周三、周五，每天有两段对话等你回复，先回谁由你决定。</div>
     ${metrics.map((s,i)=>`<div class="info-row">${icon(symbols[i],26)}<div><b>${s}　${stats(game)[i]}</b>
-      <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。','同时照顾双方更费精力。第 4、5、6 次选共益时，额外消耗 3、6、9 点精力。'][i]}</p></div></div>`).join('')}
-    <p class="intro">信任或认可过低、精力耗尽，都可能带来极端结局。故事与角色均属虚构。</p>
+      <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。','协调双方最费精力。第 3 次起，每次共益会额外消耗 4、8、12、16 点精力。'][i]}</p></div></div>`).join('')}
+    <p class="intro">周五结算时，信任或认可低于 ${redLine} 分，或精力耗尽，会触发极端结局。故事与角色均属虚构。</p>
     ${progress()}${journalLinks()}`)
 }
 function settings() {
@@ -400,7 +424,7 @@ function gallery() {
     <div class="collection">${profiles.map(p=>{
       const records=['female','male'].map(hero=>store.archive[awardKey(p.id,hero)]).filter(Boolean)
       const label=p.extreme?'极端结局':p.hidden?'隐藏结局':p.name
-      if(!records.length)return `<button disabled><b>${two(p.id+1)}</b><span>${label}<small>${p.hidden?hints[p.id-6]:'尚未解锁'}</small></span>${icon('lock',20)}</button>`
+      if(!records.length)return `<button disabled><b>${two(p.id+1)}</b><span>${label}<small>${(p.hidden||p.extreme)?hints[p.id-6]:'尚未解锁'}</small></span>${icon('lock',20)}</button>`
       return records.map(record=>`<button class="earned${p.extreme?' rare':''}" data-act="archive" data-id="${p.id}" data-hero="${heroOf(record)}"><b>${two(p.id+1)}</b>
         ${avatar(p,heroOf(record))}
         <span>${p.name}<small>${escapeText(playerName(record))} · ${heroOf(record)==='male'?'男主角':'女主角'}</small></span>
@@ -409,10 +433,12 @@ function gallery() {
 }
 function review(target=game, only=null) {
   const history=decisions(target).filter(row=>only===null||row.index===only)
-  show(only===null?'决策记录':'关联对话',history.length?`<div class="recap">${history.map(row=>
+  show(only===null?'决策记录':'前情回顾',history.length?`<div class="recap">${history.map(row=>
     `<article>${portrait(row.who)}<div><strong>${team[row.who].name} · ${row.title}</strong>
-      <p>${row.label}</p><small>${priorities[row.choice]}　·　${days[Math.floor(row.index/2)]}</small>
-      <p class="response">${row.effect}</p></div></article>`).join('')}</div>`:
+      ${only===null?'':`<p>${eventAt(target,row.index).situation}</p><p>${eventAt(target,row.index).ask}</p>`}
+      <p class="recap-sent">你回复「${row.label}」</p><small>${priorities[row.choice]}　·　${days[Math.floor(row.index/2)]}</small>
+      <p class="response">${team[row.who].first}　${row.effect}</p></div></article>`).join('')}</div>
+      ${only===null?'':'<button class="primary" data-act="close">返回当前对话</button>'}`:
     '<p class="intro">还没有做出决定。选择一条回复后，这里会记录同事的反馈。</p>')
 }
 function readFile(i) {
@@ -509,6 +535,10 @@ document.addEventListener('click',async e=>{
     case 'skip':finish();break
     case 'thread':switchTo(id);break
     case 'directory':mode=mode==='directory'?'chats':'directory';query='';inbox();$('#threads').scrollTop=0;break
+    case 'back-directory':
+      modal.close()
+      if($('.inbox-toggle').offsetWidth)document.body.classList.add('show-inbox')
+      break
     case 'inbox':document.body.classList.add('show-inbox');break
     case 'hideInbox':hidePanel();break
     case 'advance':if(advance(game))switchTo(game.contact);break
@@ -523,7 +553,7 @@ document.addEventListener('click',async e=>{
     case 'favorite':{
       const pid=game.contact
       store.favorites=star(pid)?store.favorites.filter(i=>i!==pid):[pid,...store.favorites]
-      toast(star(pid)?'已星标，置于待办会话之后':'已取消星标')
+      toast(star(pid)?'已星标，在各分组内置顶':'已取消星标')
       save();contactHeader();inbox();break
     }
     case 'close':modal.close();break

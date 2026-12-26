@@ -1,18 +1,23 @@
 import {arcs,singles} from '../src/stories.js'
 import {team} from '../src/team.js'
-import {newGame, evaluate, stats,  eventAt, changes, decisions, profiles, priorities, two, days} from '../src/engine.js'
+import {newGame, evaluate, stats, start, baseChanges, redLine, eventAt, changes, decisions, profiles, priorities, two, days} from '../src/engine.js'
 export {arcs,singles,team,newGame,evaluate,stats,eventAt,changes,decisions,profiles,priorities,two,days}
 export const short=['组织','员工','共益']
-export const byId=[11,9,10,6,7,8,0,1,2,3,4,5]
-export const code=['000001','111110','222220','000112','110102','000111','102120','021012','012012','000000','111111','222222']
+export const byId=[11,9,10,6,7,8,5,0,1,2,3,4]
+export const code=['000011','111100','201221','102020','120121','000111','102120','021012','012012','000000','111111','222222']
+const focusRule=label=>label+'至少 4 次，或恰好 3 次且开场、回访都曾选过'
 export const rule=[
- '组织目标至少 4 次','员工感受至少 4 次','双方共益至少 4 次',
- '均未到 4 次，组织次数多于员工','均未到 4 次，员工次数多于组织',
- '组织与员工各 3 次、共益 0 次',
- '两条主线都先选员工，回访都选共益','两条主线都先选组织，回访都选员工',
- '三种取向各 2 次，未命中 E07 或 E08',
- '员工信任低于 40','高层认可低于 45','个人精力降至 0'
+ ...short.map(focusRule),'组织次数多于员工','员工次数多于组织','组织与员工次数相同',
+ '两条主线都从员工转向共益，独立事件至少一次选组织',
+ '两条主线都从组织转向员工，独立事件至少一次选共益',
+ '三种取向各 2 次，两次开场取向相同，两次回访取向不同',
+ `员工信任低于 ${redLine}`,`高层认可低于 ${redLine}`,'个人精力降至 0'
 ]
+export const costInfo='共益回复从第 3 次起，依次额外消耗 4、8、12、16 点精力。五次共益一定燃尽，三四次也可能因事件成本和其他回复耗尽精力。'
+export function groups(values) {
+ const sum=check=>profiles.filter(check).reduce((n,p)=>n+values[p.id],0)
+ return [['普通',sum(p=>!p.extreme && !p.hidden)],['隐藏',sum(p=>p.hidden)],['极端',sum(p=>p.extreme)]]
+}
 export const labels=['主线一','独立事件','回访一','主线二','回访二','独立事件']
 export const topic=['组织裁撤','奖金分配','AI 与用工','绩效申诉','招聘冻结','加班管理','人才保留','员工关系']
 export const concern=[
@@ -26,30 +31,27 @@ export const concern=[
  '匿名举报启动调查后，哪些信息可以转交，哪些线索可能意外暴露身份？'
 ]
 export const sideFocus=['薪酬倒挂与带教价值','休假隐私与交接','返岗与通勤','非工作时间的边界','年会预算与投票','产假期间的晋升','跨团队的荣誉归属','稀缺培训的公平性','远程监控与隐私','合并后的指挥权','离职反馈与匿名','试用期与自愿表演']
-export const pct=n=>(100*n/729).toFixed(2)+'%'
+export const pct=(n,total=729)=>(100*n/total).toFixed(2)+'%'
 export const sample=(preset=7)=>({...newGame([],()=>.999),answers:Array.from(code[preset],Number),sequence:[0,1,2,3,4,5],day:2})
 export const counts=profiles.map(()=>0)
-export const equal=profiles.map(()=>0)
 export const leanCounts=profiles.map(()=>({}))
 export const examples=sample()
-let orderEffect=0, fallback=0
+let orderEffect=0
 for(let i=0;i<729;i++){
  const answers=Array.from(i.toString(3).padStart(6,'0'),Number)
  const g={...examples,answers}
- const {profile:p,tally,lean}=evaluate(g)
+ const {profile:p,lean}=evaluate(g)
  counts[p.id]++
- if(tally.every(n=>n===2))equal[p.id]++
  const t=leanCounts[p.id];t[lean]=(t[lean]||0)+1
  const set=new Set()
  for(let o=0;o<8;o++){
    g.sequence=[0,1,2,3,4,5].map(k=>k^((o>>(k>>1))&1))
    const [a,b]=stats(g)
    set.add([a,b].join('-'))
-   if(a<=78&&b<=78)fallback++
  }
  if(set.size>1)orderEffect++
 }
-export {orderEffect,fallback}
+export {orderEffect}
 export const combinations=arcs.map((a,i)=>arcs.map((b,j)=>{
  if(i===j||a.branches.some(u=>u.who===b.opening.who))return 0
  let n=0
@@ -83,9 +85,9 @@ export const choiceDelta=(key,j)=>{
 }
 export const exampleText=i=>[0,1,2].map(d=>code[i].slice(d*2,d*2+2).split('').map(n=>short[n]).join('、')).join(' / ')
 export const review=[
- ['两条线索决定后续','周一和周三各有一个开场，能改变下一次的来信。两次回访和两次独立事件到此收束，仍计入画像。','如果希望周五有更强的收尾，可以让主线一的当事人再发一句近况。'],
- ['极端结局的代价是否清楚？','第 4 次选择共益开始，玩家能看见额外协调成本，精力归零会触发「职场燃尽」。','精力接近耗尽时，除了状态条变红，是否还需要同事提醒一句？'],
- ['同样的画像可以有不同立场','组织 2、员工 1、共益 3 会得到「变革推动者」，立场却是「倾向兼顾双方」。两处使用不同判定。','结算时可解释为“你通常兼顾双方，必须二选一时偏向业务”，帮助玩家理解两种标签。'],
+ ['玩家能找到下一条消息吗？','消息列表只收本周真实来信。待回复排在上面，已回复的会话可以回看，通讯录保留全员档案。','先点开两条消息再回复其中一条，另一条还有明确的待回复提示吗？'],
+ ['换人回访时，能想起前因吗？','周三和周五的回访会固定显示原事件、前一位同事和玩家当时的原话。点开可查看最初的问题和反馈。','从 Ethan 的裁岗决定走到 George 的离职日期，玩家还需要补充哪些前情？'],
+ ['极端结局的代价是否清楚？','信任或认可低于 60 分时会标红，精力归零会触发「职场燃尽」。六次回复完成后才结算。','回看自己的决策时，能找到哪次回复让局面发生变化吗？'],
  ['两件独立事件可能提到同一位同事','S01 里 Ivy 来谈工资倒挂，S06 里 Grace 提到 Ivy 正在休产假。两件事可以在同一周出现。','同一位 Ivy 在休假时也可能咨询薪资。是否补一句背景，或改用不同名字？']
 ]
 export const mark='<img class="mark" src="assets/mark.svg" alt="">'
@@ -101,5 +103,7 @@ export function matrix(css=''){
 
 const list=(a,f)=>a.map(f).join('')
 export function metricTable(){
- return '<table class="mt"><thead><tr><th>基础变化</th><th>员工信任</th><th>高层认可</th><th>个人精力</th></tr></thead><tbody><tr><th>初始值</th><td>64</td><td>65</td><td>86</td></tr>'+list([['−5','+9','−3'],['+10','−4','−7'],['+5','+4','−11']],(r,i)=>`<tr><th>${kind(i)}</th>${list(r,x=>`<td>${x}</td>`)}</tr>`)+'</tbody></table>'
+ const cells=values=>list(values,x=>`<td>${x}</td>`)
+ return `<table class="mt"><thead><tr><th>基础变化</th><th>员工信任</th><th>高层认可</th><th>个人精力</th></tr></thead>
+ <tbody><tr><th>初始值</th>${cells(start)}</tr>${list(baseChanges,(row,i)=>`<tr><th>${kind(i)}</th>${cells(row.map(n=>n>0?'+'+n:n))}</tr>`)}</tbody></table>`
 }

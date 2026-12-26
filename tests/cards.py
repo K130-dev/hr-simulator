@@ -16,7 +16,7 @@ with sync_playwright() as pw:
       const cases=['000001','111110','222220','000112','110102','000111','102120','021012','012012','000000','111111','222222']
       const archive=cases.map((code,id)=>{
         const game={...newGame([],()=>.999),answers:Array.from(code,Number),sequence:[0,1,2,3,4,5],player:'陈小满',day:2}
-        if(evaluate(game).profile.id!==id) throw Error('example '+code)
+        if(evaluate({...game,demo4Award:true}).profile.id!==id) throw Error('example '+code)
         return game
       })
       localStorage.setItem('orbit.hr.chat.v2',JSON.stringify({version:4,game:archive[11],archive:{...archive},recent:[],favorites:[]}))
@@ -25,6 +25,12 @@ with sync_playwright() as pw:
     p.locator('#cover [data-act=gallery]').click()
     assert p.locator('.award-face').count()==12
     p.screenshot(path=qa/'collection-all.png')
+    # Demo 4's five-organization route is now severe, but this earned title must survive.
+    p.locator('[data-act=archive][data-id="0"]').click()
+    p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
+    assert p.locator('.report h2').text_content()=='经营领航者'
+    p.locator('#dialog [data-act=close]').click()
+    p.locator('#cover [data-act=gallery]').click()
     p.locator('[data-act=archive][data-id="11"]').click()
     p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
     assert p.locator('.report h2').text_content()=='职场燃尽'
@@ -35,9 +41,16 @@ with sync_playwright() as pw:
         assert p.evaluate("document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1")
     p.locator('#dialog [data-act=close]').click()
     p.evaluate("""async()=>{
-      const {profiles}=await import('/src/engine.js')
+      const {profiles,evaluate}=await import('/src/engine.js')
       const {makePoster}=await import('/src/poster.js')
-      const {archive}=JSON.parse(localStorage.getItem('orbit.hr.chat.v2'))
+      const {game}=JSON.parse(localStorage.getItem('orbit.hr.chat.v2'))
+      // Pick a fresh route for every current title, independent of the migration fixtures.
+      const samples=[]
+      for(let i=0;i<729;i++){
+        const answers=Array.from(i.toString(3).padStart(6,'0'),Number)
+        const current={...game,answers}
+        samples[evaluate(current).profile.id]=current
+      }
       const ctx=CanvasRenderingContext2D.prototype
       let copy=[],faces=[]
       const draw=ctx.drawImage,write=ctx.fillText
@@ -46,7 +59,7 @@ with sync_playwright() as pw:
       window.cards=[]
       for(const hero of ['female','male'])for(const p of profiles){
         copy=[]
-        const g={...archive[p.id],hero}
+        const g={...samples[p.id],hero}
         const card=await makePoster(g)
         for(const t of [g.player,p.name,p.english,p.quote,...p.lines])if(!copy.includes(t))throw Error('missing '+t)
         if(copy.length!==9||copy.some(v=>v.includes('聊到')||v.includes('回访')))throw Error(JSON.stringify(copy))
