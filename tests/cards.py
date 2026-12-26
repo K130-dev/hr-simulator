@@ -83,6 +83,22 @@ with sync_playwright() as pw:
     p.locator('#cover [data-act=result]').click()
     p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
     assert p.locator('.report h2').text_content()=='机制设计师'
+    # Demo 5's 012012 profile would now resolve to 逆风撑伞人.
+    p.evaluate("""()=>{
+      const key='orbit.hr.chat.v2',v=JSON.parse(localStorage.getItem(key))
+      v.version=5
+      v.game.answers=[0,1,2,0,1,2]
+      v.archive={8:v.game}
+      localStorage.setItem(key,JSON.stringify(v))
+    }""")
+    p.reload()
+    p.locator('#cover [data-act=result]').click()
+    p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
+    assert p.locator('.report h2').text_content()=='全景决策者'
+    p.locator('#dialog [data-act=close]').click()
+    p.locator('#cover [data-act=gallery]').click()
+    p.locator('[data-act=archive][data-id="8"]').click()
+    assert p.locator('.report h2').text_content()=='全景决策者'
     assert not errors,errors
     print('24 distinct portraits, all card text and 1080 × 1512 files, mobile rendering and old awards verified')
     browser.close()

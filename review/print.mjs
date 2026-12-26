@@ -4,7 +4,7 @@ const list=(a,f)=>a.map(f).join('')
 const link=(n,name)=>`<a href="#p${n}">${name}</a>`
 const subtitle=t=>`<div class="sub">${t}</div>`
 const chapter=(t,q='')=>`<div class="ch"><h3>${t}</h3><small>${q}</small></div>`
-const page=(n,label,title,body,cls='')=>`<article id="p${n}" class="page ${cls}"><div class="ph">${mark}<b>HR SIMULATOR</b><span>剧情评审　/　${label}</span><small>v2.0.0-demo.5</small></div>
+const page=(n,label,title,body,cls='')=>`<article id="p${n}" class="page ${cls}"><div class="ph">${mark}<b>HR SIMULATOR</b><span>剧情评审　/　${label}</span><small>v2.0.0-demo.6</small></div>
  <h1>${title}</h1>${body}
  <div class="pf"><span>${link(1,'总览')}　　 ${link(2,'事件索引')}　　 ${link(4,'结局判定')}　　 ${link(5,'评审问题')}</span><span><b>${two(n)} / 20</b></span></div></article>`
 const first=(x)=>team[x.who].first
@@ -22,7 +22,7 @@ function overview(){
  ${chapter('次数完全一样，结局可以不同','以下每一行的三种取向都各出现两次')}
  <table class="contrast"><thead><tr><th>主线一　开场 → 回访</th><th>主线二　开场 → 回访</th><th>两件独立事件</th><th>优先命中的画像</th></tr></thead><tbody>
  ${list([6,7,8],i=>`<tr>${list([[0,2],[3,4],[1,5]],([a,b])=>`<td>${kind(code[i][a])} ${a===1?'＋':'→'} ${kind(code[i][b])}</td>`)}<th>${link(i===8?20:19,endKey(i)+'　'+profiles[i].name)}</th></tr>`)}</tbody></table>
- <p class="smallprint">E07、E08 要求两条主线的取向变化一致，独立事件至少选过一次第三种取向。E09 要求各选两次，开场取向相同，回访取向不同。</p>
+ <p class="smallprint">E07、E08 只需一次回访转向，全周三种取向都要用到。E09 要求各选两次，且开场、回访或独立事件中有一组取向相同。</p>
  ${chapter('评审路线','点击页码或标题可跳转')}
  <div class="toc">${list([[2,'查看 44 个事件','8 个开场、24 个回访、12 件独立事件'],[3,'核对抽取与评分','哪些主线能在同一周出现？'],[4,'复核 12 个结局','逐一计算全部 729 种取向组合'],[5,'讨论四个问题','待办、前情、代价、人物衔接'],[6,'逐句看剧本','第 6–17 页，含 132 组回复与反馈'],[18,'看玩家拿到的画像','第 18–20 页，个人解读与分享寄语']],([n,t,r])=>link(n,`<b>${two(n)}</b><span>${t}<small>${r}</small></span>`))}</div>`,'cover')
 }
@@ -55,8 +55,8 @@ function endings({totals,combinations,minExtreme,maxExtreme}){
  ${list(byId,(i,j)=>`<div class="pendline ${i>5?'special':''}">${link(i>7?20:i>3?19:18,`<small>${two(j+1)}　${i>8?'极端':i>5?'隐藏':'普通'} · ${endKey(i)}</small><b>${profiles[i].name}</b>`)}<span>${rule[i]}</span><div class="dist"><b>${totals[i].toLocaleString('en-US')}　${pct(totals[i],combinations)}</b><span><i style="width:${totals[i]/combinations/.15*100}%;background:${i>8?'#ca533b':i>5?'#9166c8':'#388478'}"></i></span></div></div>`)}</div>
  <p class="smallprint">每题有三个取向，六次回复共有 729 种组合。占比反映路线分布，实际结果取决于玩家偏好和开局抽取。</p>
  ${chapter('换一组开局，极端结局有多难？')}
- <p>每组开局有 ${minExtreme} 至 ${maxExtreme} 种组合触发极端结局，占 ${pct(minExtreme)} 至 ${pct(maxExtreme)}。六次同取向一定触发对应的极端结局。</p>
- <p class="smallprint">三种取向各选两次有 90 种组合，其中 14 种触发隐藏结局，其余 76 种得到「共识搭建者」。</p>`,'pEnd')
+ <p>每组开局有 ${minExtreme} 至 ${maxExtreme} 种组合触发极端结局，占 ${pct(minExtreme)} 至 ${pct(maxExtreme)}。同一取向累计四次，周五结算时必得对应的极端结局。</p>
+ <p class="smallprint">三种取向各选两次有 90 种组合，其中 42 种触发隐藏结局，其余 48 种得到「共识搭建者」。</p>`,'pEnd')
 }
 function questions(){
  return page(5,'讨论稿','四个值得一起评审的问题',`
@@ -65,7 +65,7 @@ function questions(){
  ${chapter('判定补充','站在哪一边，和得到什么称号，是两个问题')}
  <p>组织、员工、共益各两次时，立场为「多方平衡」。其余组合中，共益次数最高（含并列），或者组织和员工次数相同，显示「倾向兼顾双方」。其他组合取组织和员工中次数较多的一方。</p>
  <p class="after">示例周「变革推动者」有 ${counts[3]} 种路线，其中 ${leanCounts[3]['倾向组织目标']} 种显示「倾向组织目标」，${leanCounts[3]['倾向兼顾双方']} 种显示「倾向兼顾双方」。</p>
- <div class="source">核对版本　v2.0.0-demo.5<br>题库与角色　src/stories.js、src/team.js　　抽取、评分及画像　src/engine.js<br>最近两局、结算寄语与分享卡　src/app.js、src/poster.js</div>`,'qpage')
+ <div class="source">核对版本　v2.0.0-demo.6<br>题库与角色　src/stories.js、src/team.js　　抽取、评分及画像　src/engine.js<br>最近两局、结算寄语与分享卡　src/app.js、src/poster.js</div>`,'qpage')
 }
 
 const conv=s=>`<div class="talk"><div class="salute"><b>${first(s)}</b>　${s.greeting}　 <b>你</b>　${s.ack}</div><div>${s.situation}${s.ask}</div></div>`
@@ -97,7 +97,7 @@ function portraits(n,{totals,combinations}){
  <strong>${profiles[i].quote}${profiles[i].lines.join('')}</strong>
  <p>${profiles[i].note}</p>
  <div class="egline">示例　${exampleText(i)}　 <span>${evaluate(sample(i)).lean}</span></div></section>`)}
- <div class="promptbox">${['路线按周一、周三、周五分组。周一是开场一与独立事件，周三是回访一与开场二，周五是回访二与独立事件。三天都能自由选择先回谁。','分享卡只保留打卡姓名、结局称号、人物造型和整体评价。玩家如需查看历史记录，可以在聊天菜单中自行打开。图鉴会分开保存同一称号的两位主角。','占比采用第 4 页的全部开局。连续协调双方会消耗更多精力，五次共益在所有开局都会触发 E12。'][n]}</div>`,'porpage')
+ <div class="promptbox">${['路线按周一、周三、周五分组。周一是开场一与独立事件，周三是回访一与开场二，周五是回访二与独立事件。三天都能自由选择先回谁。','分享卡只保留打卡姓名、结局称号、人物造型和整体评价。玩家如需查看历史记录，可以在聊天菜单中自行打开。图鉴会分开保存同一称号的两位主角。','占比采用第 4 页的全部开局。连续协调双方会消耗更多精力，四次共益在所有开局都会触发 E12。'][n]}</div>`,'porpage')
 }
 export function book(coverage){
  return overview()+overviewMap()+drawRules()+endings(coverage)+questions()+list(arcs,story)+[0,1,2,3].map(sides).join('')+list([0,1,2],n=>portraits(n,coverage))

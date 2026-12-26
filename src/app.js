@@ -1,6 +1,6 @@
 import { cleanName, escapeText, letters, nameLimit, nameScale, playerName } from './player.js'
 import { titleScreen, guide } from './cover.js'
-import { metrics, times, days, redLine, priorities, hints, profiles, coordinationCost, rounds, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
+import { metrics, times, days, redLine, extraEffort, priorities, hints, profiles, coordinationCost, rounds, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
 import { team, portrait, sheet } from './team.js'
 import { icon } from './icons.js'
 import { makePoster, setHeroSheets, avatar, heroOf } from './poster.js'
@@ -16,19 +16,20 @@ audio.preload='none'
 audio.loop=true
 audio.src='assets/office.mp3'
 let sound=false, timeout, animation, typing=false, mode='chats', query='', currentReport, poster, token=0
-let store={version:5,archive:{},recent:[],favorites:[],fast:false}
+let store={version:6,archive:{},recent:[],favorites:[],fast:false}
 try {
   const data=JSON.parse(localStorage.getItem(key))
   if(data?.game && data.archive) {
     store=data
     // Keep already-unlocked titles intact. An unfinished game uses the new scoring.
-    if((store.version || 0)<5) {
+    if((store.version || 0)<6) {
       for (const saved of [store.game,...Object.values(store.archive)]) {
-        if(saved?.sequence?.length!==rounds || saved.legacyAward) continue
+        if(saved?.sequence?.length!==rounds || saved.legacyAward || saved.demo4Award) continue
         if(!store.version) saved.legacyAward=true
+        else if(store.version===5) saved.demo5Award=true
         else saved.demo4Award=true
       }
-      store.version=5
+      store.version=6
     }
   }
 } catch {}
@@ -370,6 +371,7 @@ function respond(choice) {
   if(i===undefined||typing||!answer(game,i,choice)) return
   if(game.sequence.length===6) {
     const {profile}=evaluate(game)
+    game.awardId=profile.id
     store.archive[awardKey(profile.id,heroOf(game))]=JSON.parse(JSON.stringify(game))
   }
   save()
@@ -406,7 +408,7 @@ function bio(id) {
 function info() {
   show('本周状态',`<div class="intro">${escapeText(playerName(game))}，你是上海办公室的 HRBP。周一、周三、周五，每天有两段对话等你回复，先回谁由你决定。</div>
     ${metrics.map((s,i)=>`<div class="info-row">${icon(symbols[i],26)}<div><b>${s}　${stats(game)[i]}</b>
-      <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。','协调双方最费精力。第 3 次起，每次共益会额外消耗 4、8、12、16 点精力。'][i]}</p></div></div>`).join('')}
+      <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。',`协调双方最费精力。第 3 次起，每次共益会额外消耗 ${extraEffort.slice(2).join('、')} 点精力。`][i]}</p></div></div>`).join('')}
     <p class="intro">周五结算时，信任或认可低于 ${redLine} 分，或精力耗尽，会触发极端结局。故事与角色均属虚构。</p>
     ${progress()}${journalLinks()}`)
 }

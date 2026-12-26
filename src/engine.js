@@ -45,7 +45,7 @@ export const profiles = [
   id,name,english,color,quote,lines,note,hidden:id>=6 && id<9,extreme:id>=9
 }))
 
-export const hints = ['从个人到制度，兼顾经营','先经营，再关怀，也找共益','同一起点，不同回访','当团队不再说真话','承诺超过了资源','谁来照顾你的精力？']
+export const hints = ['从个人到制度，兼顾经营','先经营，再关怀，也找共益','三方均衡，成对呼应','当团队不再说真话','承诺超过了资源','谁来照顾你的精力？']
 export const profileType = p=>p.extreme?'极端结局':p.hidden?'隐藏结局':'职业画像'
 export const rounds = 6
 export const two = n => String(n).padStart(2, '0')
@@ -64,7 +64,9 @@ export const days = ['周一','周三','周五']
 export const metrics = ['员工信任','高层认可','个人精力']
 export const start = [64, 65, 86]
 export const redLine = 60
-export const baseChanges = [[-6,8,-3],[10,-5,-7],[5,4,-15]]
+export const baseChanges = [[-7,8,-4],[8,-7,-6],[6,6,-15]]
+const demo5Changes = [[-6,8,-3],[10,-5,-7],[5,4,-15]]
+export const extraEffort = [0,0,4,10,16,22]
 const oldChanges = [[-5,9,-3],[10,-4,-7],[5,4,-11]]
 
 export function newGame(recent = [], random = Math.random) {
@@ -113,7 +115,8 @@ export function evaluate(game) {
   const bothArcs = (from, to) => openings.every(x=>x===from) && callbacks.every(x=>x===to)
   const [trust,approval,energy] = stats(game)
   let id
-  if (game.legacyAward || game.demo4Award) {
+  if (Number.isInteger(game.awardId) && profiles[game.awardId]) id=game.awardId
+  else if (game.legacyAward || game.demo4Award) {
     // Completed saves retain the rules in force when their cards were earned.
     if (!game.legacyAward && energy===0) id=11
     else if (!game.legacyAward && trust<40) id=9
@@ -126,14 +129,21 @@ export function evaluate(game) {
   } else if (energy===0) id=11
   else if (trust<redLine) id=9
   else if (approval<redLine) id=10
-  else if (bothArcs(1,2) && org>0) id=6
-  else if (bothArcs(0,1) && shared>0) id=7
-  else if (tally.every(x=>x===2) && openings[0]===openings[1] && callbacks[0]!==callbacks[1]) id=8
-  else if (org===people) id=5
   else {
-    // A recurring priority needs evidence at both the opening and follow-up stage.
-    const focus=tally.findIndex((n,k)=>n>=4 || (n===3 && openings.includes(k) && callbacks.includes(k)))
-    id=focus>=0 ? focus : org>people ? 3 : 4
+    const shifts=(from,to)=>openings.every(x=>x===from) &&
+      (game.demo5Award ? callbacks.every(x=>x===to) : callbacks.includes(to))
+    const sameOpening=openings[0]===openings[1], sameCallback=callbacks[0]===callbacks[1]
+    const sameSingle=answers[layout.indexOf('X')]===answers[layout.indexOf('Y')]
+    const paired=game.demo5Award ? sameOpening && !sameCallback : sameOpening || sameCallback || sameSingle
+    if (shifts(1,2) && org>0) id=6
+    else if (shifts(0,1) && shared>0) id=7
+    else if (tally.every(x=>x===2) && paired) id=8
+    else if (org===people) id=5
+    else {
+      // A recurring priority needs evidence at both the opening and follow-up stage.
+      const focus=tally.findIndex((n,k)=>(game.demo5Award && n>=4) || (n===3 && openings.includes(k) && callbacks.includes(k)))
+      id=focus>=0 ? focus : org>people ? 3 : 4
+    }
   }
   const lean = org === people && shared === org ? '多方平衡'
     : shared >= Math.max(org, people) || org === people ? '倾向兼顾双方'
@@ -160,14 +170,17 @@ export function coordinationCost(game,index) {
   const order=orderOf(game)
   const pos=order.indexOf(index)
   const earlier=order.slice(0,pos<0?order.length:pos).filter(i=>game.answers[i]===2).length
-  return game.demo4Award ? Math.max(0,earlier-2)*3 : Math.max(0,earlier-1)*4
+  if(game.demo4Award) return Math.max(0,earlier-2)*3
+  if(game.demo5Award) return Math.max(0,earlier-1)*4
+  return extraEffort[earlier]
 }
 
 // Initiative has a cost. Complex cases consume more energy, even for the same priority.
 export function changes(game,index) {
   const scene=eventAt(game,index)
   const choice=game.answers[index]
-  const [trust,approval,energy]=(game.legacyAward || game.demo4Award ? oldChanges : baseChanges)[choice]
+  const values=game.legacyAward || game.demo4Award ? oldChanges : game.demo5Award ? demo5Changes : baseChanges
+  const [trust,approval,energy]=values[choice]
   const strain=scene.options[choice].cost
   const weight=scene.file?2:0
   return [trust+(choice===1?weight:0), approval+(choice===0?weight:0), energy-strain-weight-coordinationCost(game,index)]

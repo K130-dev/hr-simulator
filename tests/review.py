@@ -9,9 +9,9 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.goto('http://127.0.0.1:3000/src/review.html#endings')
     assert p.locator('.endname').count()==12
-    assert p.locator('.distribution b').all_inner_texts()==['72.19%','3.02%','24.79%']
+    assert p.locator('.distribution b').all_inner_texts()==['58.15%','11.80%','30.06%']
     p.locator('[data-scope=sample]').click()
-    assert '199' in p.locator('.distribution').inner_text()
+    assert '222 种' in p.locator('.distribution').inner_text()
     p.locator('[data-scope=all]').click()
     assert '3,871,719' in p.locator('.legend').first.inner_text()
     for i in range(12):
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         p.locator('.play-button').click()
         for i in range(6):
             p.locator('.option[data-id="2"]').click()
-            if i>1:assert str((i-1)*4) in p.locator('.workload').last.inner_text()
+            if i>1:assert f'含 {[4,10,16,22][i-2]} 点' in p.locator('.workload').last.inner_text()
             p.locator('.incoming' if i%2==0 else '[data-act=advance]' if i<5 else '[data-act=result]').click()
         p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
         assert p.locator('.report h2').text_content()=='职场燃尽'

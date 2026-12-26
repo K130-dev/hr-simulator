@@ -96,7 +96,7 @@ function rules(){
  ${metricTable()}
  <p>每次回复后数值限制在 0 至 100。8 个主线开场自带附件，额外消耗 2 精力，组织选项多加 2 认可，员工选项多加 2 信任。每个选项另有 0 至 4 点精力成本。对话详情显示合计变化，尚未考虑上下限。</p>
  <p>${costInfo} 同一天内交换回复顺序，累计协调成本不变。</p>
- <p>每种开局有 ${coverage.minExtreme} 至 ${coverage.maxExtreme} 条路线会触发极端结局，占 ${pct(coverage.minExtreme)} 至 ${pct(coverage.maxExtreme)}。六次回复后先看精力是否归零，再看信任或认可是否低于 60。</p></section>
+ <p>每种开局有 ${coverage.minExtreme} 至 ${coverage.maxExtreme} 条路线会触发极端结局，占 ${pct(coverage.minExtreme)} 至 ${pct(coverage.maxExtreme)}。同一取向累计四次，周五结算时必得对应的极端结局。六次回复后先看精力是否归零，再看信任或认可是否低于 60。</p></section>
  <section class="paperblock"><h2>怎样解释立场标签</h2><p>三项各两次显示“多方平衡”。其余情况下，共益并列或单独最高、或组织与员工次数相等，都显示“倾向兼顾双方”。剩下的比较组织和员工次数，显示更多的一方。</p><p>每次加分最多加到 100。交换当天两条消息的处理顺序，示例周的 729 种组合中有 ${orderEffect} 种的最终信任或认可可能变化，画像都保持不变。</p></section>`
 }
 function comments(){
@@ -167,7 +167,7 @@ function pick(v){
  $('[data-pick="'+v+'"]').focus({preventScroll:true})
 }
 function exportNotes(){
- const content=['# HR 模拟器 · 评审笔记','v2.0.0-demo.5',...Object.entries(notes).map(([k,t])=>'## '+k+'　'+desc(k)+'\n\n'+t)]
+ const content=['# HR 模拟器 · 评审笔记','v2.0.0-demo.6',...Object.entries(notes).map(([k,t])=>'## '+k+'　'+desc(k)+'\n\n'+t)]
  if(!Object.keys(notes).length)content.push('尚无批注。')
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([content.join('\n\n')],{type:'text/markdown;charset=utf-8'}))

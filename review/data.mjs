@@ -1,19 +1,19 @@
 import {arcs,singles} from '../src/stories.js'
 import {team} from '../src/team.js'
-import {newGame, evaluate, stats, start, baseChanges, redLine, eventAt, changes, decisions, profiles, priorities, two, days} from '../src/engine.js'
+import {newGame, evaluate, stats, start, baseChanges, extraEffort, redLine, eventAt, changes, decisions, profiles, priorities, two, days} from '../src/engine.js'
 export {arcs,singles,team,newGame,evaluate,stats,eventAt,changes,decisions,profiles,priorities,two,days}
 export const short=['组织','员工','共益']
 export const byId=[11,9,10,6,7,8,5,0,1,2,3,4]
-export const code=['000011','111100','201221','102020','120121','000111','102120','021012','012012','000000','111111','222222']
-const focusRule=label=>label+'至少 4 次，或恰好 3 次且开场、回访都曾选过'
+export const code=['000112','111022','201221','102020','221210','000111','102120','021012','201210','000000','111111','222222']
+const focusRule=label=>label+'恰好 3 次，主线开场和回访都曾选过'
 export const rule=[
  ...short.map(focusRule),'组织次数多于员工','员工次数多于组织','组织与员工次数相同',
- '两条主线都从员工转向共益，独立事件至少一次选组织',
- '两条主线都从组织转向员工，独立事件至少一次选共益',
- '三种取向各 2 次，两次开场取向相同，两次回访取向不同',
+ '两次开场都选员工，回访选过共益，本周也选过组织',
+ '两次开场都选组织，回访选过员工，本周也选过共益',
+ '三种取向各 2 次，开场、回访、独立事件中至少一组两次取向相同',
  `员工信任低于 ${redLine}`,`高层认可低于 ${redLine}`,'个人精力降至 0'
 ]
-export const costInfo='共益回复从第 3 次起，依次额外消耗 4、8、12、16 点精力。五次共益一定燃尽，三四次也可能因事件成本和其他回复耗尽精力。'
+export const costInfo=`第 3 至 6 次共益分别多消耗 ${extraEffort.slice(2).join('、')} 点精力。四次共益必在周五结算时触发燃尽。少数高消耗事件中，三次共益加三次员工也会耗尽精力。`
 export function groups(values) {
  const sum=check=>profiles.filter(check).reduce((n,p)=>n+values[p.id],0)
  return [['普通',sum(p=>!p.extreme && !p.hidden)],['隐藏',sum(p=>p.hidden)],['极端',sum(p=>p.extreme)]]

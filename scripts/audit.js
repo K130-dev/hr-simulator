@@ -24,16 +24,18 @@ export function audit() {
         counts[p.id]++
         totals[p.id]++
         if(p.extreme)severe++
-        if(tally[0]===6)assert.equal(p.id,9)
-        if(tally[1]===6)assert.equal(p.id,10)
-        if(tally[2]===6)assert.equal(p.id,11)
+        if(tally[0]>=4)assert.equal(p.id,9)
+        if(tally[1]>=4)assert.equal(p.id,10)
+        if(tally[2]>=4)assert.equal(p.id,11)
         if(p.id===11)assert.equal(stats(g)[2],0)
       }
       // Test each deck individually so an average cannot hide an outlier.
       const label=`arcs=${i},${j} singles=${x},${y} counts=${counts}`
-      assert.ok(severe>=patterns.length*.20,label)
+      const hidden=profiles.filter(p=>p.hidden).map(p=>counts[p.id])
+      assert.ok(hidden.every(n=>n>=patterns.length*.03 && n<patterns.length*.05),label)
+      assert.ok(hidden.reduce((a,b)=>a+b,0)>=patterns.length*.10,label)
+      assert.ok(profiles.every(p=>!p.extreme || Math.abs(counts[p.id]/patterns.length-.10)<=.01),label)
       assert.ok(counts.every(n=>n>0 && n<=patterns.length*.15),label)
-      assert.ok(profiles.every(p=>!p.hidden || counts[p.id]<patterns.length*.05),label)
       minExtreme=Math.min(minExtreme,severe)
       maxExtreme=Math.max(maxExtreme,severe)
     }
@@ -47,5 +49,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const percent=n=>(100*n/data.combinations).toFixed(2)+'%'
   console.log(data)
   for(const p of profiles)console.log(p.name,percent(data.totals[p.id]))
-  console.log('极端结局合计',percent(data.totals.slice(9).reduce((a,b)=>a+b)))
+  for(const [name,match] of [['普通',p=>!p.hidden && !p.extreme],['隐藏',p=>p.hidden],['极端',p=>p.extreme]]){
+    console.log(name+'结局合计',percent(profiles.filter(match).reduce((sum,p)=>sum+data.totals[p.id],0)))
+  }
 }
