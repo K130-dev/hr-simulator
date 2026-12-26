@@ -1,0 +1,49 @@
+"""Exercise both hero previews, the burnout route, and saved cards against npm start."""
+import shutil
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=shutil.which('chromium'),headless=True)
+    p=b.new_page(viewport={'width':390,'height':844},reduced_motion='reduce')
+    p.set_default_timeout(45000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto('http://127.0.0.1:3000/src/review.html#endings')
+    assert p.locator('.endname').count()==12
+    p.locator('.endname[data-profile="11"]').click()
+    p.wait_for_function("document.querySelector('#cardPreview')?.naturalHeight===1512")
+    p.locator('[data-hero=male]').click()
+    p.wait_for_function("document.querySelector('#cardPreview')?.naturalHeight===1512 && document.querySelector('#cardSave').download.startsWith('Alex-')")
+    p.locator('#inside [data-load]').click()
+    assert '职场燃尽' in p.locator('.outcome h2').inner_text()
+    assert p.locator('.vals b').last.inner_text()=='0'
+    p.locator('[data-tab="1"]').click()
+    p.locator('[data-info="M01"]').click()
+    assert p.locator('.opt').count()==3
+    print('Review ok, 12 endings incl male / female, Burnout, story tree',errors,flush=True)
+    assert not errors
+    p.goto('http://127.0.0.1:3000/')
+    p.evaluate("Math.random=()=>.999")
+    for gender in ['male','female']:
+        p.locator('[value='+gender+']').check()
+        p.fill('#player-name',gender)
+        p.locator('.play-button').click()
+        for i in range(6):
+            p.locator('.option[data-id="2"]').click()
+            if i>2:assert str((i-2)*3) in p.locator('.workload').last.inner_text()
+            p.locator('.incoming' if i%2==0 else '[data-act=advance]' if i<5 else '[data-act=result]').click()
+        p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
+        assert p.locator('.report h2').text_content()=='职场燃尽'
+        p.locator('#dialog [data-act=new]').click()
+    p.reload()
+    p.locator('#cover [data-act=gallery]').click()
+    assert '1 / 12' in p.locator('#dialog .muted').text_content()
+    assert p.locator('.collection .earned').count()==2
+    for gender in ['male','female']:
+        p.locator('.earned[data-hero='+gender+']').click()
+        p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
+        assert p.locator('#modal-title').inner_text().startswith(gender+' ')
+        p.locator('#dialog [data-act=close]').click()
+        p.locator('#cover [data-act=gallery]').click()
+    assert not errors,errors
+    print('2 actual all-shared games, 0 energy, same-title mixed archive retained across reload, 1/12 verified')
+    b.close()
