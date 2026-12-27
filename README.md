@@ -1,40 +1,60 @@
-# HR 模拟器 · 这一周怎么回？
+![HR 模拟器 · 这一周，你会怎么回？](docs/readme/cover.png)
 
-**Demo 7**　扮演上海办公室的 HRBP，在周一、周三和周五回复六条消息，看看你的选择会带来怎样的 HR 画像。
+<p align="center">
+  <strong>Demo 7</strong> · 3 天 · 6 次回复 · 12 种画像
+</p>
 
-## 下载试玩
+<p align="center">
+  <a href="https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Demo.html?raw=true"><img src="docs/readme/offline.svg" width="28%" alt="下载离线试玩版 HTML"></a>
+  <a href="https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Mac.zip?raw=true"><img src="docs/readme/mac.svg" width="30%" alt="下载 Mac 手机扫码包"></a>
+  <a href="https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Windows.zip?raw=true"><img src="docs/readme/windows.svg" width="38%" alt="下载 Windows 手机扫码包"></a>
+</p>
 
-| 使用场景 | 下载 | 打开方式 |
-| --- | --- | --- |
-| 在电脑上直接玩 | [离线游戏 HTML](https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Demo.html?raw=true) | 下载后用浏览器打开，无需安装 |
-| 用 Mac 让手机扫码玩 | [Mac 压缩包](https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Mac.zip?raw=true) | 解压后运行 `HR-WiFi.command`，支持 Apple 芯片和 Intel |
-| 用 Windows 让手机扫码玩 | [Windows x64 压缩包](https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Windows.zip?raw=true) | 解压后运行 `HR-WiFi.exe` |
-
-手机和电脑需接入同一个允许设备互访的可信 Wi-Fi。启动器未做商业签名或公证，若系统限制运行，可直接打开包内的 `HR-Simulator.html`。
-
-若 GitHub 打开了文件预览，点击 **Download raw file**。也可从[下载目录](downloads/)查看启动说明与校验值。
+**电脑上玩**，下载离线版，用浏览器打开就能打卡。**手机上玩**，按电脑系统下载扫码包。 [查看全部下载](downloads/)
 
 <details>
-<summary>玩法与存档</summary>
+<summary>下载与手机扫码说明</summary>
 
-用桌面浏览器打开单文件 HTML，在封面选男主角或女主角，输入名字或昵称（最多 12 个字），点「打卡上班」进入聊天。中途可从右上角菜单返回封面，再点「继续本局」接着玩。完成一局后可以从封面回看上局画像，或开始新的一周。无需注册，默认静音。游戏不会把选择传到服务器。桌面端可以按 A、B、C 回复。小屏上点聊天标题左侧的返回键打开消息列表，点头像查看同事档案，点右上角省略号查看周进度、决策和画像图鉴。
+若 GitHub 打开了文件预览，点 **Download raw file** 保存文件。[下载目录](downloads/)里也有各文件的校验值。
 
-一局六次回复，每天两次，回完一条再收到下一条。封面和聊天统一使用中文职位，保留 CEO、CFO、HRBP 等常用缩写。消息列表只显示本周实际来信，按「待回复」和「已回复」分组。打开消息后仍保留待回复标记，直到真正发出回复。通讯录可以查看所有同事的档案。
+用手机试玩时，先在电脑上下载对应的扫码包，再按下面的步骤操作。
 
-周一、周三的第二条消息开启主线，进入下一天前会预告事件进展。周三和周五的第一条消息紧接上一次主线。聊天上方会显示原事件、上次联系你的同事和你选择的原话。点开「前情回顾」能看到原问题和对方的反馈，返回时仍可继续当前对话。
+1. 让手机和电脑接入同一个允许设备互访的可信 Wi-Fi。
+2. 完整解压扫码包。Mac（Apple 芯片或 Intel）运行 `HR-WiFi.command`，Windows x64 运行 `HR-WiFi.exe`。
+3. 保持启动器窗口开启，用手机扫描电脑上显示的二维码。结束后在窗口按 Ctrl+C。
 
-点状态条可以查看员工信任、高层认可和个人精力。周五最后一次回复后，先看同事的反馈，再经过下班过渡画面自动揭晓画像。两位主角共有 24 幅场景插画，可保存为 1080 × 1512 PNG。分享卡显示打卡名和称号，仅隐藏画像带有「隐藏画像」标识。卡片不显示编号，寄语与解读只在结算页展示。需要复盘时，从聊天菜单打开「决策记录」。是否提供系统分享取决于浏览器。
-
-打卡名字、当前进度、常用联系人和两位主角各自每种画像最近一局的记录都保存在本机浏览器。名字会显示在画像图鉴和导出的分享卡上。多人共用一台设备时建议使用昵称。浏览器禁用存储时仍可当场完成游戏和导出图片，关闭页面后记录可能丢失。人物、公司情节和附件均为虚构，结果仅供游戏交流。
+启动器未做商业签名或公证。若系统限制运行，可以直接用浏览器打开包内的 `HR-Simulator.html`。
 
 </details>
 
-## 内部评审（含剧透）
+## 周一的决定，周三的追问
 
-[下载交互式评审页](https://github.com/K130-dev/hr-simulator/blob/main/src/review.html?raw=true) · [20 页剧情手册](docs/HR-Story-Review.pdf) · [24 张画像总览](docs/HR-Endings.png)
+你是上海办公室的 HRBP。研发组已经连续加班 17 天，你决定只在紧急情况下安排夜间轮值。周三，工程师 Derek 发来一条消息。
 
-用浏览器打开评审页，在「画像判定」中查看比例、下载任一主角的示例卡，或点「载入推演」试走对应路线。批注只保存在当前浏览器，可导出为 Markdown。
+> 只有我们三个能处理紧急故障。下周女儿开家长会，正好又轮到我。下周有办法换人吗？
 
-## 开发维护
+![周三的聊天界面。上方保留了周一的决定，下方可以选择招聘、协调换班或安排带教。](docs/readme/chat.png)
 
-[项目交接](docs/HANDOFF.md) · [本地运行、打包与画像规则](docs/DEVELOPMENT.md) · [版本记录](https://github.com/K130-dev/hr-simulator/releases)
+每次回复都会影响**员工信任**、**高层认可**和**个人精力**。周五收工时，你的 HR 画像会自动揭晓。
+
+<details>
+<summary>玩法、存档和分享卡</summary>
+
+- **打卡**　选一位主角，填写最多 12 个字的昵称。两位主角都能解锁全部画像。
+- **回复**　周一、周三、周五各处理两条消息。可以先看附件，再点选回复。电脑上也能按 <kbd>A</kbd>、<kbd>B</kbd>、<kbd>C</kbd>。
+- **手机操作**　点聊天标题左侧的返回键查看消息列表，点头像查看同事档案，点右上角的省略号查看周进度、决策和画像图鉴。
+- **回顾**　周三和周五的第一条消息会接着上次的事聊。点聊天上方的回访提示，就能看到上次的问题、你的原话和同事的反馈。聊天菜单里也有完整的决策记录。
+- **续玩**　中途退出后，在同一个浏览器打开游戏，点「继续本局」。进度、常用联系人和两位主角的画像保存在本机，游戏不会上传选择。禁用浏览器存储时，关闭页面后记录可能丢失。
+- **分享**　两位主角共有 24 幅插画。可保存 1080 × 1512 的 PNG 分享卡，只有隐藏画像带特殊标识。打卡名会出现在卡片和本机图鉴里，共用设备时建议使用昵称。
+
+人物、公司情节和附件均为虚构，结果仅供游戏交流。
+
+</details>
+
+## 内部评审与开发
+
+**以下资料含剧透。** 在交互式评审页里，可推演不同选择、查看画像分布和下载示例卡。批注只保存在当前浏览器，可导出为 Markdown。
+
+[下载评审页](https://github.com/K130-dev/hr-simulator/blob/main/src/review.html?raw=true) · [剧情手册](docs/HR-Story-Review.pdf) · [24 张画像总览](docs/HR-Endings.png)
+
+[项目交接](docs/HANDOFF.md) · [本地运行与打包](docs/DEVELOPMENT.md) · [版本记录](https://github.com/K130-dev/hr-simulator/releases)

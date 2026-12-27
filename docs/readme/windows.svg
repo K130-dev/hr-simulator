@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="76" viewBox="0 0 380 76" fill="#1c1b20">
+  <rect x="8" y="8" width="370" height="66" rx="14"/>
+  <rect x="2" y="2" width="370" height="66" rx="14" fill="#89ddc6" stroke="#1c1b20" stroke-width="4"/>
+  <path d="M58 20v20m-8-8 8 8 8-8M45 40v9h26v-9" stroke="#1c1b20" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="89" y="46" font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif" font-size="31" font-weight="bold">Windows 扫码包</text>
+</svg>
