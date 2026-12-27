@@ -1,6 +1,6 @@
 # HR 模拟器 · 下一轮开发交接
 
-当前工作版本为 `v2.0.0-demo.7`。上一轮 [Demo 6](https://github.com/K130-dev/hr-simulator/commit/706c2ec) 调整了画像比例。本轮沿用判定规则，更新对话顺序、职称、剧本和分享卡。Demo 4 下载包保留在 [demo-4-downloads](https://github.com/K130-dev/hr-simulator/tree/demo-4-downloads/downloads)。新包从当前源码构建。
+当前工作版本为 `v2.0.0-demo.7`。上一轮 [Demo 6](https://github.com/K130-dev/hr-simulator/commit/706c2ec) 调整了画像比例。本轮沿用判定规则，更新对话顺序、职称、剧本和分享卡。当前试玩包统一放在 [main 的下载目录](../downloads/)，旧版通过历史标签保留。
 
 ## 产品方向
 
@@ -27,9 +27,13 @@
 
 ## 变更后如何复核
 
-1. 运行 `npm test` 和 `npm run build`。离线游戏输出在 `dist/index.html`。局域网程序嵌入单独的 `lan/game.html`，重新打包前要用最新单文件覆盖它。
+1. 运行 `npm test`，然后用 `npm run package` 同步更新离线游戏和两套扫码包。详见[开发与打包](DEVELOPMENT.md)。
 2. 改画像或题库时运行 `node scripts/audit.js`。当前共 5,311 种有效开局，每组 729 种取向组合。全部开局等权统计，极端合计 30.06%（各约 10%），普通单项最高 10.97%，隐藏合计 11.80%（3.70%、3.70%、4.39%）。审计逐个检查每种开局的比例，枚举占比不能当作实际玩家命中率。
 3. 评审工具源码在 [review](../review/)。调整剧情或判定后同步检查示例、断言、说明和版本号。运行 `npm run review` 生成 `src/review.html`，用页面的「打印全册」更新 PDF。评审入口含剧透，游戏单文件不包含它。
-4. 启动开发服务后，运行 `python tests/review.py` 检查双主角、评审预览、燃尽和双卡存档。其余测试见 [README](../README.md)。
+4. 启动开发服务后，运行 `python tests/review.py` 检查双主角、评审预览、「最后关灯人」和双卡存档。其余测试见[开发与打包](DEVELOPMENT.md)。
 
 下一轮可从评审反馈开始。还需由产品方决定的事项包括是否加深回访分支，以及年会现场采用何种访问方式。
+
+## 历史归档
+
+[Demo 4 下载归档](https://github.com/K130-dev/hr-simulator/tree/demo-4-downloads/downloads) 由同名标签保留，仅供回溯。对应的源码标签为 `v2.0.0-demo.4`。

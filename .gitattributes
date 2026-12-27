@@ -1,0 +1,4 @@
+# Preserve the packaged bytes and keep generated files out of source diffs.
+downloads/*.html -text -diff linguist-generated=true
+downloads/*.zip binary linguist-generated=true
+downloads/SHA256SUMS text eol=lf
