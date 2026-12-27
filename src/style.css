@@ -795,17 +795,30 @@ html[data-hero=male] .player-face.large i{background-size:407% 311%;background-p
 .next-day span{line-height:1.35}
 .next-day small{display:block;font-weight:500;font-size:13px}
 #composer>.next-day{gap:18px;padding:8px 10px}
-dialog.week-end{padding:0;max-width:min(94vw,700px);border-color:#171827;color:white;background:#171827;cursor:pointer}
+dialog.week-end{padding:0;max-width:min(94vw,100dvh,640px);cursor:pointer;overflow-x:hidden}
 .week-end::backdrop{background:#0a0d22c9}
 .week-end .modal-title{display:none}
 .dusk{
-  min-height:min(430px,65dvh);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
-  padding:clamp(22px,5vw,46px);gap:8px;overflow:hidden;
-  background:linear-gradient(180deg,transparent 12%,rgba(10,8,26,.2) 37%,#101020 100%),url('../assets/skyline.webp') 65% 50%/cover
+  --gutter:clamp(16px,5vw,34px);
+  display:flex;flex-direction:column;align-items:flex-start;
+  padding-bottom:min(4dvh,28px)
 }
-.dusk span{color:var(--yellow);letter-spacing:.12em;font-weight:700}
-.dusk strong{font-size:clamp(19px,5vw,34px);line-height:1.4}
-.dusk p{font-size:clamp(14px,3.4vw,17px);color:#eee9f3}
+.dusk::before{
+  content:"";width:100%;height:min(36dvh,60vw,240px);border-bottom:var(--border);
+  background:#ffb273 url('../assets/clock-out.svg') center 65%/cover no-repeat
+}
+.dusk>*{margin-inline:var(--gutter)}
+.dusk span{
+  margin-top:-18px;line-height:32px;padding:0 13px;font-weight:800;letter-spacing:.06em;
+  background:var(--yellow);border:var(--border);box-shadow:var(--shade);border-radius:7px
+}
+.dusk strong{margin-top:15px;font-size:clamp(18px,5.4vw,31px);line-height:1.4}
+.dusk p{margin-top:6px;font-size:clamp(14px,3.5vw,17px);color:#524962;text-wrap:pretty}
+@media(max-height:500px){
+  .dusk{--gutter:18px}
+  .dusk strong{margin-top:8px;font-size:20px}
+  .dusk p{font-size:14px;margin-top:2px}
+}
 .report .verdict{display:block;margin-top:14px;font-size:18px;line-height:1.5}
 @media(max-width:720px){.report .verdict{font-size:15px;margin-top:9px}}
 @media(prefers-reduced-motion:no-preference){

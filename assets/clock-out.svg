@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" fill="#29233e">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#9475dc"/><stop offset=".36" stop-color="#f09eba"/>
+      <stop offset=".73" stop-color="#ffb069"/><stop offset="1" stop-color="#ffdb71"/>
+    </linearGradient>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2"/>
+    </pattern>
+    <pattern id="lights" width="23" height="32" patternUnits="userSpaceOnUse" fill="#ffdc64">
+      <path d="M1 3h6v5H1zM12 3h6v5h-6zM12 14h6v5h-6zM1 25h6v4H1z"/>
+    </pattern>
+    <pattern id="offices" width="15" height="12" patternUnits="userSpaceOnUse">
+      <path fill="#b19ade" d="M0 0h9v4H0z"/>
+    </pattern>
+    <g id="star" fill="#fff5b8" stroke="#2b2540" stroke-width="2">
+      <path d="M0-22Q2-2 16 0Q2 2 0 22Q-2 2-16 0Q-2-2 0-22Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h900v320H0z"/>
+  <path fill="url(#dots)" opacity=".24" d="M0 0h900v110L450 55 0 145z"/>
+  <circle cx="449" cy="183" r="100" fill="#ffbd67" opacity=".52"/>
+  <circle cx="449" cy="183" r="80" fill="#fff5a9" stroke="#38243f" stroke-width="3"/>
+  <g fill="#ffdfaa">
+    <path d="M0 96l113-6 37-16 65-3 32-13 42 2-54 17-25 1-38 13zM245 110l45-12 105-2-69 10z"/>
+    <path d="M593 99l112-27 74-1 40-16 81-3v30l-96-2-34 9zM504 144l85-17h68l-48 12z"/>
+    <path d="M275 185l89-13h69l-62 12zM467 200l125-18-38 16z"/>
+  </g>
+  <use href="#star" x="259" y="60"/><use href="#star" transform="translate(667 119) scale(.75)"/>
+  <use href="#star" transform="translate(492 62) scale(.65)"/>
+  <g fill="none" stroke="#35283f" stroke-width="4" stroke-linecap="round">
+    <path d="M385 61q11-1 17 7 1-9 13-15m8 30q7-1 12 4 1-6 9-10"/>
+  </g>
+  <!-- Distant buildings and the riverfront. -->
+  <path fill="#b46188" d="M0 211h90v-47h58v45h58v-65h26v67h47v-40h25v64h32v-32h26v20h18v-17h18v28h15v-15h21v24h32v-16h17v-12h24v18h37v-56h64v-32h27v50h42v-42h32v54h32v-65h37v47h52v-38h42v45h28v62H0z"/>
+  <path fill="#724c86" d="M0 249h900v71H0z"/>
+  <path fill="#ffaf74" d="M357 257h199l-151 6 101 5-75 4 26 3-106 3 43-9-90-2 91-6zM257 289l159-5-42 6zM443 294l138-10-92 13zM546 269l112-4-87 8z"/>
+  <!-- Oriental Pearl Tower. -->
+  <g stroke="#29233e" stroke-linejoin="round">
+    <path d="M336 41v165" stroke-width="4"/>
+    <path fill="#ffd276" stroke-width="4" d="M332 86h8l6 101h-20z"/>
+    <path d="M323 189l-35 65h13l28-48v48h14v-48l27 48h13l-35-65z"/>
+    <g stroke-width="4" fill="#f77778">
+      <circle cx="336" cy="128" r="20"/><circle cx="336" cy="195" r="30"/>
+      <circle cx="336" cy="80" r="8"/>
+    </g>
+    <path stroke-width="7" d="M314 128h44m-55 67h66"/>
+    <path stroke="#ffe29c" stroke-dasharray="5 4" stroke-width="3" d="M318 128h36m-45 67h54"/>
+    <path stroke="#ffc38c" stroke-width="6" fill="none" d="M322 121q3-7 12-8m-19 72q3-10 18-13"/>
+  </g>
+  <path d="M321 254h-93V124l37 9v94h12v-43h18v59h26zM370 252v-72h20v50h15v-32h8v-8h9v8h9v54z"/>
+  <path fill="url(#lights)" d="M235 138h26v113h-26zM375 185h12v40h-12zM410 204h18v31h-18z"/>
+  <!-- Three towers of Lujiazui. -->
+  <g stroke="#29233e" stroke-width="5" stroke-linejoin="round">
+    <path fill="#71589b" d="M545 254l5-163 42 4 5 159z"/>
+    <path fill="#fba198" d="M558 103l26 2-5 22h-16z"/>
+    <path fill="url(#offices)" d="M551 136h35v110h-35z" stroke="none"/>
+    <path fill="#574782" d="M591 254q28-115 14-191l28-11q36 83 22 202z"/>
+    <path fill="#b394d7" d="M605 63l28-11q8 87-42 202 29-117 14-191z"/>
+    <path d="M520 113v41m-29 101v-51h6v-25h6v-16h6v-13h6v-10h10v10h6v13h6v16h6v25h6v51z"/>
+  </g>
+  <path fill="url(#lights)" d="M502 185h37v56h-37zM510 165h18v23h-18zM628 159h25v90h-25z"/>
+  <path fill="#ffd777" d="M516 153h8v79h-8zM615 67l13-5v6l-13 5z"/>
+  <path d="M0 258v-98h41V97h66v92h14v-34h31v67h20v-20h30v28h36v28zM464 253v-16h12v-17h29v33zM565 254v-27h35v-33h16v19h41v-37h32v31h36v-98h47v114h33v-76h45v-33h50v144z"/>
+  <path fill="url(#lights)" d="M48 105h51v139H48zM123 163h25v61h-25zM665 180h20v62h-20zM737 127h28v84h-28zM819 164h25v66h-25z"/>
+  <path d="M0 270h112l203 50H0zM900 262H724l-239 58h415zM0 250h900v5H0z"/>
+  <path fill="#ffe383" d="M33 278h63l111 28zM647 296l83-25h104z"/>
+</svg>

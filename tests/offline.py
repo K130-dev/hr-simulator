@@ -52,6 +52,12 @@ with sync_playwright() as p:
             if i<5: click('.incoming' if i%2==0 else '[data-act=advance]')
         assert not page.locator('#composer [data-act=result]').count()
         page.locator('dialog.week-end[open]').wait_for()
+        # Only the comic skyline should appear before the player's profile.
+        backdrop = page.locator('.dusk').evaluate(
+            'el => getComputedStyle(el, "::before").backgroundImage')
+        skyline = base64.b64encode((base / 'assets/clock-out.svg').read_bytes()).decode()
+        assert f'data:image/svg+xml;base64,{skyline}' in backdrop
+        assert not page.locator('#poster').count()
         snap('friday')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         assert page.locator('.report h2').text_content()==('逆风撑伞人' if width==390 else '兜底专业户')
