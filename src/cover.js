@@ -4,11 +4,11 @@ import {heroOf} from './poster.js'
 import { icon } from './icons.js'
 import { days, rounds, profiles } from './engine.js'
 
-function cast(id, role, name) {
+function cast(id, name) {
   const p=team[id]
   return `<div class="cast" style="--tile:${p.color}">
     ${portrait(id,'large')}
-    <div class="cast-name"><strong${id===0?` id="badge-name" dir="auto" style="font-size:${nameScale(name)}em"`:''}>${id===0?escapeText(name):p.name}</strong><span>${role}</span></div>
+    <div class="cast-name"><strong${id===0?` id="badge-name" dir="auto" style="font-size:${nameScale(name)}em"`:''}>${id===0?escapeText(name):p.name}</strong><span>${p.role}</span></div>
   </div>`
 }
 
@@ -33,7 +33,7 @@ export function titleScreen(game, unlocked, sound, switching) {
   const resume=pending && game.player
   return `
     <nav class="cover-nav" aria-label="游戏菜单">
-      <button data-act="gallery">${icon('trophy',23)}结局图鉴<small>${unlocked} / ${profiles.length}</small></button>
+      <button data-act="gallery">${icon('trophy',23)}画像图鉴<small>${unlocked} / ${profiles.length}</small></button>
       <button data-act="guide">${icon('book',20)}玩法</button>
       <button data-act="audio" aria-label="${sound?'关闭音乐':'开启音乐'}" aria-pressed="${sound}">${icon(sound?'speaker':'mute',21)}</button>
     </nav>
@@ -47,7 +47,7 @@ export function titleScreen(game, unlocked, sound, switching) {
       </div>
       <div class="cast-scene" aria-hidden="true">
         <div class="hand">
-          ${cast(1,'CEO')}${cast(8,'Product Manager')}${cast(0,'HRBP',resume?playerName(game):'YOU')}
+          ${cast(1)}${cast(8)}${cast(0,resume?playerName(game):'YOU')}
         </div>
         <div class="teaser from-boss">裁员名单定了吗？</div>
         <div class="teaser from-staff">我的 A 怎么变 B 了？</div>
@@ -77,9 +77,9 @@ export function titleScreen(game, unlocked, sound, switching) {
 
 export function guide(name) {
   return `<div class="guide-person">${portrait(0)}<div><b>${escapeText(name||"你的工牌")}</b><p>你是上海办公室的 HRBP。</p></div></div>
-    <p class="intro">选一位主角，输入名字或昵称，打卡上班。周一、周三、周五，各有两位同事找你。在「待回复」里选一位，点开附件了解情况，再选一句你想回的话。已回复的消息可以随时回看。</p>
-    <p class="intro">过两天，另一位同事可能会跟进同一件事。点聊天上方的回访提示，就能重温你上次的决定。留意员工信任、高层认可和自己的精力。反复协调双方会越来越累。</p>
-    <p class="intro">回复 6 次就能拿到你的 HR 画像。共 ${profiles.length} 种结局，其中有 ${profiles.filter(p=>p.extreme).length} 种极端结局。</p>
-    <p class="intro">两位主角都有完整的 12 种结局，选择角色不影响判定。名字会印在分享卡上。存档只留在当前浏览器，同一设备上的玩家可以在图鉴里看到之前的名字。</p>
+    <p class="intro">选一位主角，输入名字或昵称，打卡上班。周一、周三、周五，各有两位同事找你。可以点开附件了解情况。回复后，下一条消息就会送达。已回复的消息可以随时回看。</p>
+    <p class="intro">周三和周五的第一条消息会接着上次的事聊。点聊天上方的回访提示，就能重温你上次的决定。留意员工信任、高层认可和自己的精力。反复协调双方会越来越累。</p>
+    <p class="intro">周五回复完最后一条消息，你的 HR 画像会自动揭晓。共 ${profiles.length} 种画像，其中有 ${profiles.filter(p=>p.hidden).length} 种隐藏画像。</p>
+    <p class="intro">两位主角都能解锁全部画像，选择角色不影响判定。名字会印在分享卡上。存档只留在当前浏览器，同一设备上的玩家可以在图鉴里看到之前的名字。</p>
     <button class="primary" data-act="close">知道了</button>`
 }

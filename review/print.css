@@ -20,8 +20,7 @@ html,body,body:has(dialog[open]){margin:0;background:#fff;overflow:visible}
 .exweek{display:grid;grid-template-columns:repeat(3,1fr);gap:21px}
 .exweek strong{font-size:15px;display:block;padding:0 0 5px}
 .exslot{position:relative;border-radius:7px;background:#f6f5f2;border-top:3px solid #b3b0aa;min-height:119px;margin-bottom:9px;padding:8px}
-.exslot.n0,.exslot.n2{background:#f3eeff;border-top-color:#8557d8}.exslot.n3,.exslot.n4{background:#e8f5fc;border-top-color:#3086b4}
-.exslot.n0:after,.exslot.n3:after{content:'→';font-weight:bold;position:absolute;right:-19px;top:43px;color:#655972}
+.exslot.n1,.exslot.n2{background:#f3eeff;border-top-color:#8557d8}.exslot.n3,.exslot.n4{background:#e8f5fc;border-top-color:#3086b4}
 .exslot>div,.prline a,.indexgrid a{display:flex;align-items:center;gap:8px}
 .exslot b,.prline b,.indexgrid b,.toc small,.indexgrid small{display:block}
 .exslot b{font-size:14.5px}.exslot small{font-size:11.5px}.exslot .face{width:35px;border-radius:8px}

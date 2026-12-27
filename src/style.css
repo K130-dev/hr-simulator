@@ -223,7 +223,6 @@ dialog::backdrop{background:#15142460;backdrop-filter:blur(4px)}
 .settinglist span{font-weight:700;color:#6248b2}
 .collection{display:grid;gap:8px;margin-top:18px}
 .collection button{justify-content:flex-start;text-align:left;padding:8px 14px;gap:18px;border:1.5px solid #c6c1b5;border-radius:10px;line-height:1.4;font-weight:600}
-.collection b{font:900 22px var(--display);color:#746c60}
 .collection button svg{margin-left:auto}
 .collection small{display:block;color:#69655e;font-weight:400}
 .collection button.earned{border:var(--border);background:#fff2b9}
@@ -714,10 +713,10 @@ dialog.result{max-width:min(91vw,825px)}
 }
 
 /* Each earned title carries its own portrait. Hidden faces stay sealed. */
-.award-face{flex:none;display:inline-block;width:44px;aspect-ratio:1;border:1.5px solid var(--ink);border-radius:9px;background-color:var(--color);background-image:var(--art);background-size:414% 312%;background-position:calc(1% + var(--col)*32.96%) calc(1.7% + var(--row)*49.1%)}
+.award-face{flex:none;display:inline-block;width:44px;aspect-ratio:1;border:1.5px solid var(--ink);border-radius:9px;background-color:var(--color);background-image:var(--art);background-size:204% 204%;background-position:calc(1% + var(--col)*98%) calc(1% + var(--row)*98%)}
 .collection button{gap:12px}
 .collection .rare.earned{background:#262531;color:#fffaf4}
-.collection .rare.earned b,.collection .rare.earned small{color:#ffd2bb}
+.collection .rare.earned small{color:#ffd2bb}
 .collection button span:not(.award-face){min-width:0}
 .collection button svg{flex-shrink:0}
 .severe .lean{background:#ffaf91}
@@ -790,4 +789,28 @@ html[data-hero=male] .player-face.large i{background-size:407% 311%;background-p
 @media(min-aspect-ratio:11/10) and (min-width:653px) and (max-width:705px){
   .name-field{width:225px}
   .name-field+.play-button{width:149px}
+}
+
+/* The second chat leads directly into its follow-up. */
+.next-day span{line-height:1.35}
+.next-day small{display:block;font-weight:500;font-size:13px}
+#composer>.next-day{gap:18px;padding:8px 10px}
+dialog.week-end{padding:0;max-width:min(94vw,700px);border-color:#171827;color:white;background:#171827;cursor:pointer}
+.week-end::backdrop{background:#0a0d22c9}
+.week-end .modal-title{display:none}
+.dusk{
+  min-height:min(430px,65dvh);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
+  padding:clamp(22px,5vw,46px);gap:8px;overflow:hidden;
+  background:linear-gradient(180deg,transparent 12%,rgba(10,8,26,.2) 37%,#101020 100%),url('../assets/skyline.webp') 65% 50%/cover
+}
+.dusk span{color:var(--yellow);letter-spacing:.12em;font-weight:700}
+.dusk strong{font-size:clamp(19px,5vw,34px);line-height:1.4}
+.dusk p{font-size:clamp(14px,3.4vw,17px);color:#eee9f3}
+.report .verdict{display:block;margin-top:14px;font-size:18px;line-height:1.5}
+@media(max-width:720px){.report .verdict{font-size:15px;margin-top:9px}}
+@media(prefers-reduced-motion:no-preference){
+  .dusk>*{animation:sunset .6s ease-out both}
+  .dusk strong{animation-delay:.14s}
+  .dusk p{animation-delay:.3s}
+  @keyframes sunset{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 }

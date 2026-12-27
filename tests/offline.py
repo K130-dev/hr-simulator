@@ -41,7 +41,7 @@ with sync_playwright() as p:
             assert page.locator('.reply-title span').inner_text() == f'决策 {i+1} / 6'
             if i == 2:
                 snap('callback')
-            choice = (0, 2, 1, 0, 1, 2)[i] if width==390 else 1
+            choice = (2, 0, 1, 0, 1, 2)[i] if width==390 else 1
             option=page.locator(f'.option[data-id="{choice}"]')
             label=option.locator('span').inner_text()
             option.click()
@@ -49,10 +49,14 @@ with sync_playwright() as p:
             assert page.locator('.changes').last.is_visible()
             if i==0:
                 snap('feedback')
-            click('.incoming' if i%2==0 else '[data-act=advance]' if i<5 else '[data-act=result]')
+            if i<5: click('.incoming' if i%2==0 else '[data-act=advance]')
+        assert not page.locator('#composer [data-act=result]').count()
+        page.locator('dialog.week-end[open]').wait_for()
+        snap('friday')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         assert page.locator('.report h2').text_content()==('逆风撑伞人' if width==390 else '兜底专业户')
-        assert name in page.locator('#modal-title').inner_text()
+        expected_title=name+(' 解锁了隐藏画像！' if width==390 else ' 的 HR 画像')
+        assert page.locator('#modal-title').inner_text()==expected_title
         snap('result')
         click('[data-act=share]')
         snap('share')

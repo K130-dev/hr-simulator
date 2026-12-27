@@ -2,7 +2,7 @@ import { arcs, singles } from './stories.js'
 
 export const priorities = ['组织目标', '员工感受', '双方共益']
 
-// Order is persisted by the gallery and matches the 4 × 3 portrait sheet.
+// The gallery persists these IDs. Each pair occupies one illustration sheet.
 // Each card uses only the title's copy. No chat text or case details are exported.
 export const profiles = [
   ['经营领航者','THE STRATEGIST','#66bffe','你擅长在取舍中指出方向。',
@@ -38,7 +38,7 @@ export const profiles = [
   ['兜底专业户','OVERCOMMITTED','#ee9762','人人都等你兑现承诺。',
     ['你总想替人多争取一点，','可你答应的事，已经超出能调动的资源。'],
     '你让同事看到了希望，却很难为每份承诺争取到支持。越是习惯替所有人兜底，你的下一句保证就越难让人相信。'],
-  ['职场燃尽','BURNOUT','#868ab9','你照顾了所有人，唯独漏了自己。',
+  ['最后关灯人','THE LAST ONE OUT','#868ab9','你照顾了所有人，唯独漏了自己。',
     ['你把每一方的难处都揽在身上，','留给自己的精力，已经见底。'],
     '你太擅长替双方找出路，连休息都成了可以让步的条件。你也有权暂停、拒绝，或者让别人接手。']
 ].map(([name,english,color,quote,lines,note],id)=>({
@@ -46,7 +46,7 @@ export const profiles = [
 }))
 
 export const hints = ['从个人到制度，兼顾经营','先经营，再关怀，也找共益','三方均衡，成对呼应','当团队不再说真话','承诺超过了资源','谁来照顾你的精力？']
-export const profileType = p=>p.extreme?'极端结局':p.hidden?'隐藏结局':'职业画像'
+export const profileBadge = p=>p.hidden?'隐藏画像':''
 export const rounds = 6
 export const two = n => String(n).padStart(2, '0')
 
@@ -59,7 +59,7 @@ function shuffle(values, random) {
   return result
 }
 
-export const times = ['09:12', '09:10', '10:24', '10:21', '15:40', '15:37']
+export const times = ['09:10', '11:20', '10:24', '14:15', '15:37', '17:40']
 export const days = ['周一','周三','周五']
 export const metrics = ['员工信任','高层认可','个人精力']
 export const start = [64, 65, 86]
@@ -69,6 +69,8 @@ const demo5Changes = [[-6,8,-3],[10,-5,-7],[5,4,-15]]
 export const extraEffort = [0,0,4,10,16,22]
 const oldChanges = [[-5,9,-3],[10,-4,-7],[5,4,-11]]
 
+// End the day with an opening and resume with its consequence.
+const week = 'XaAbBY'
 export function newGame(recent = [], random = Math.random) {
   const candidates = (items, field) => {
     const old = new Set(recent.slice(-2).flatMap(x=>x[field]))
@@ -82,10 +84,10 @@ export function newGame(recent = [], random = Math.random) {
   const x = extras.find(n=>singles[n].who !== arcs[a].opening.who)
   const y = extras.find(n=>n !== x && singles[n].who!==singles[x].who && !arcs[b].branches.some(v=>v.who===singles[n].who))
   return {
-    arcs:[a,b], singles:[x,y], layout:'aXAbBY',
+    arcs:[a,b], singles:[x,y], layout:week,
     orders:Array.from({length:rounds},()=>shuffle([0,1,2],random)),
     answers:Array(rounds).fill(null), sequence:[], read:[], openedFiles:[],
-    contact:arcs[a].opening.who, day:0
+    contact:singles[x].who, day:0
   }
 }
 
@@ -194,15 +196,17 @@ export function stats(game) {
 }
 
 export function answer(game,index,choice) {
-  if (![0,1,2].includes(choice) || Math.floor(index/2)!==game.day ||
-    game.answers[index]!==null || eventAt(game,index).who!==game.contact) return false
+  if (![0,1,2].includes(choice) || !live(game).includes(index) ||
+    eventAt(game,index).who!==game.contact) return false
   game.answers[index]=choice
   game.sequence.push(index)
   return true
 }
 
 export function live(game) {
-  return [game.day*2,game.day*2+1].filter(i=>game.answers[i]===null)
+  const pending=[game.day*2,game.day*2+1].filter(i=>game.answers[i]===null)
+  // Earlier saves may already have opened both conversations in either order.
+  return game.layout===week ? pending.slice(0,1) : pending
 }
 
 export function advance(game) {

@@ -26,16 +26,15 @@ nav{position:sticky;top:0;z-index:2;background:#fcfbf6;border-bottom:1.5px solid
 .weekwrap,.outcome,.extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
 .day{display:flex;gap:12px;flex-direction:column}
 .daytop{font-size:18px;border-bottom:1px solid #aba8aa;padding-bottom:6px}
-.daytop button{background:transparent;font-size:13px;color:var(--muted);padding:5px 0;border:none}
+.daytop small{font-size:13px;color:var(--muted);padding:5px 0}
 .event,.sidebox,.paperblock,.map,.endtable{background:white;border:1px solid var(--line);border-radius:12px}
 .event{position:relative;padding:12px 16px 14px;display:flex;flex-direction:column;gap:9px;border-top:4px solid #cbc7c1;flex:1}
 .event em{font-style:normal;font-weight:bold;font-size:13px;color:var(--et,#626064)}
 .eventface b{font-size:17px;line-height:1.45} .eventface small,.person small{display:block;font-size:12px;margin-top:1px}
 .event p{font-size:14px;line-height:1.55;min-height:3.1em}
-.slot0,.slot2{--et:#6741b1;--track:var(--a);border-top-color:var(--track)}
+.slot1,.slot2{--et:#6741b1;--track:var(--a);border-top-color:var(--track)}
 .slot3,.slot4{--et:#16648f;--track:var(--b);border-top-color:var(--track)}
-@media(min-width:901px){.day:last-child .slot4{order:2}.day:last-child .slot5{order:1}
-.slot0:after,.slot3:after{content:"";position:absolute;width:27px;right:-30px;top:50%;height:15px;background:var(--track);clip-path:polygon(0 42%,66% 42%,66% 7%,100% 50%,66% 93%,66% 58%,0 58%)}}
+
 .person{display:inline-flex;text-align:left}.face{display:inline-block;width:44px;aspect-ratio:1;flex:none;border-radius:10px;border:1.4px solid #1e1b20;background-color:var(--bg);background-image:url('assets/team.webp');background-repeat:no-repeat;background-size:418% 418%;background-position:calc(var(--x)*32.85% + .73%) calc(var(--y)*32.86% + .82%)}
 .k0{--tint:#ffe3ac;--tone:#78440d}.k1{--tint:#bceddb;--tone:#125f50}.k2{--tint:#e1d5ff;--tone:#563696}
 .kind,.idtag{display:inline-block;font-weight:700;font-size:13px;padding:3px 9px;border-radius:5px;white-space:nowrap;color:var(--tone);background:var(--tint);line-height:1.45}
@@ -87,8 +86,8 @@ details{background:#f4f2eb;font-size:13px;padding:10px;margin:7px 0;border-radiu
 .opt p{margin:7px 0}.opt .row{flex-wrap:wrap;gap:6px}.opt small{color:#494650}
 textarea{display:block;width:100%;padding:12px;border:1px solid #a9a6ac;border-radius:8px;resize:vertical;margin:14px auto;font-size:16px}
 #toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:11px 19px;font-size:14px;border-radius:10px;max-width:95%;width:max-content;pointer-events:none;z-index:5}
-@media(hover:hover){button:hover,.maprow .origin:hover,.daytop button:hover{background:#f0ecfc}#tabs button:hover,button.link:hover{color:#6737bf;text-decoration:underline}.primary:hover{background:#ffde33}.picker button:hover{background:var(--tint);color:var(--tone)}}
-@media(max-width:1040px){.event{padding:10px 11px}.outcome section{padding:15px}.maprow button,.maphead b{padding:13px}.endtable section{gap:10px;padding:12px}.weekwrap{gap:25px}.slot0:after,.slot3:after{width:23px;right:-25px}}
+@media(hover:hover){button:hover,.maprow .origin:hover{background:#f0ecfc}#tabs button:hover,button.link:hover{color:#6737bf;text-decoration:underline}.primary:hover{background:#ffde33}.picker button:hover{background:var(--tint);color:var(--tone)}}
+@media(max-width:1040px){.event{padding:10px 11px}.outcome section{padding:15px}.maprow button,.maphead b{padding:13px}.endtable section{gap:10px;padding:12px}.weekwrap{gap:25px}}
 @media(max-width:900px){.weekwrap,.outcome{grid-template-columns:1fr}.day{display:grid;grid-template-columns:1fr 1fr}.daytop{grid-column:1/-1}.extras{grid-template-columns:repeat(2,1fr)}.event{padding:15px}.outcome section+section{border-left:none;border-top:1px solid #cfcad3}.vals{max-width:310px}.maprow .origin .face{display:none}.maprow b{font-size:14px}.endtable section{grid-template-columns:1fr 1.5fr 1fr auto}.endtable button,.endtable p,.endname strong{font-size:13px}.endtable button[data-load]{padding:8px}}
 @media(max-width:680px){
  header .wrap{min-height:55px;gap:4px}#brand{gap:5px}#brand .mark{width:30px}#brand b{font-size:20px}#brand span{font-size:13px;padding-left:8px}.ver{display:none}header button{margin-left:auto;font-size:12px;padding:7px}
@@ -103,13 +102,13 @@ textarea{display:block;width:100%;padding:12px;border:1px solid #a9a6ac;border-r
  .mobile-result span:last-child{font-size:13px;color:#5b3c93}.outcome{scroll-margin-top:114px}
 }
 @media(max-width:680px){
- .mobile-result{top:77px}.outcome{scroll-margin-top:134px}.maprow .path{flex-wrap:wrap}.daytop button{font-size:14px}
+ .mobile-result{top:77px}.outcome{scroll-margin-top:134px}.maprow .path{flex-wrap:wrap}
  .matrixbox .matrix{min-width:0;table-layout:fixed}.matrixbox .matrix th,.matrixbox .matrix td{padding:6px 0;font-size:11px}.matrixbox .matrix th:first-child{width:18%;padding:5px 0;overflow:hidden;white-space:nowrap;text-align:center}
  .matrixbox .matrix th:first-child span{display:none}
  .matrixbox .matrix th:first-child{font-size:11px}.matrixbox .matrix thead th:first-child{font-size:0}.matrixbox .matrix thead th:first-child:after{content:'↓ / →';font-size:11px}
 }
 @media(max-width:400px){.matrixbox .matrix th,.matrixbox .matrix td{font-size:10px}.matrixbox .matrix th:first-child{width:14%}}
-.award-face{flex:none;display:inline-block;width:42px;aspect-ratio:1;border:1.5px solid var(--ink);border-radius:9px;background-color:var(--color);background-image:var(--art);background-size:414% 312%;background-position:calc(1% + var(--col)*32.96%) calc(1.7% + var(--row)*49.1%)}
+.award-face{flex:none;display:inline-block;width:42px;aspect-ratio:1;border:1.5px solid var(--ink);border-radius:9px;background-color:var(--color);background-image:var(--art);background-size:204% 204%;background-position:calc(1% + var(--col)*98%) calc(1% + var(--row)*98%)}
 .endname,.heroSwitch{display:flex;align-items:center;gap:10px}
 .heroSwitch{margin:12px auto;justify-content:center}
 .heroSwitch a{font-size:13px;color:var(--accent)}

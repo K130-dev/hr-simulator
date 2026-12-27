@@ -78,16 +78,12 @@ with sync_playwright() as pw:
         if w in (390,1440,320,768,844,1024): snap(f'workplace-{w}')
         print('layout',w,h,dim,flush=True)
     p.set_viewport_size({'width':390,'height':844})
-    tap('.attachment')
-    assert p.locator('.memo li').count()==3
-    close()
-    assert '已查看' in p.locator('.attachment').inner_text()
     tap('[data-act=favorite]')
     assert p.locator('[data-act=favorite]').get_attribute('aria-pressed')=='true'
     tap('[data-act=inbox]')
     snap('mobile-inbox')
-    assert p.locator('.todo .thread').count()==2 and p.locator('.answered').count()==0
-    assert p.locator('.todo h3 b').inner_text()=='2'
+    assert p.locator('.todo .thread').count()==1 and p.locator('.answered').count()==0
+    assert p.locator('.todo h3 b').inner_text()=='1'
     p.fill('#search','Kevin')
     assert not p.locator('#threads .thread').count()
     tap('[data-act=directory]')
@@ -100,8 +96,8 @@ with sync_playwright() as pw:
     assert '本周还没有发来消息' in p.locator('#dialog').inner_text()
     tap('[data-act=back-directory]')
     tap('[data-act=directory]')
-    assert 'Ethan' in p.locator('.identity').inner_text()
-    assert p.locator('.todo .thread').count()==2
+    assert 'Ivy' in p.locator('.identity').inner_text()
+    assert p.locator('.todo .thread').count()==1
     tap('.thread[data-id="11"]')
     tap('[data-act=answer][data-id="2"]')
     assert p.locator('.answered .thread').count()==1 and p.locator('.todo .thread').count()==1
@@ -126,10 +122,14 @@ with sync_playwright() as pw:
     tap('#cover [data-act=enter]')
     assert p.locator('.changes').count()==1
     tap('.incoming')
+    tap('.attachment')
+    assert p.locator('.memo li').count()==3
+    close()
     assert '已查看' in p.locator('.attachment').inner_text()
     original=p.locator('.option span').first.inner_text()
     p.keyboard.press('a')
     assert not p.locator('.todo').count() and p.locator('.inbox-done').count()==1
+    assert '「十二个岗位」有了新情况' in p.locator('.next-day').inner_text()
     tap('[data-act=advance]')
     assert 'George' in p.locator('.identity').inner_text()
     assert original in p.locator('#context').inner_text()
@@ -150,17 +150,15 @@ with sync_playwright() as pw:
     assert 'Ethan' in p.locator('.recap article').inner_text()
     assert original in p.locator('.recap article').inner_text() and '12 个岗位' in p.locator('.recap article').inner_text()
     close()
-    tap('[data-act=inbox]')
-    tap('.todo .thread[data-id="3"]')
-    assert p.locator('#context .linked').count()==0
-    second=p.locator('.option[data-id="1"] span').inner_text()
-    tap('.option[data-id="1"]')
-    tap('.incoming')
-    assert original in p.locator('#context').inner_text()
     p.reload()
     tap('#cover [data-act=enter]')
     assert original in p.locator('#context').inner_text()
     tap('.option')
+    tap('.incoming')
+    assert p.locator('#context .linked').count()==0
+    second=p.locator('.option[data-id="1"] span').inner_text()
+    tap('.option[data-id="1"]')
+    assert '「AI 接手夜班」有了新情况' in p.locator('.next-day').inner_text()
     tap('[data-act=advance]')
     assert '周三' in p.locator('#context').inner_text() and second in p.locator('#context').inner_text()
     assert 'Kevin' in p.locator('.identity').inner_text()

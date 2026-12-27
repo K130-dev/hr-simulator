@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     p.locator('[data-hero=male]').click()
     p.wait_for_function("document.querySelector('#cardPreview')?.naturalHeight===1512 && document.querySelector('#cardSave').download.startsWith('Alex-')")
     p.locator('#inside [data-load]').click()
-    assert '职场燃尽' in p.locator('.outcome h2').inner_text()
+    assert '最后关灯人' in p.locator('.outcome h2').inner_text()
     assert p.locator('.vals b').last.inner_text()=='0'
     p.locator('[data-tab="1"]').click()
     p.locator('[data-info="M01"]').click()
@@ -41,9 +41,9 @@ with sync_playwright() as pw:
         for i in range(6):
             p.locator('.option[data-id="2"]').click()
             if i>1:assert f'含 {[4,10,16,22][i-2]} 点' in p.locator('.workload').last.inner_text()
-            p.locator('.incoming' if i%2==0 else '[data-act=advance]' if i<5 else '[data-act=result]').click()
+            if i<5: p.locator('.incoming' if i%2==0 else '[data-act=advance]').click()
         p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
-        assert p.locator('.report h2').text_content()=='职场燃尽'
+        assert p.locator('.report h2').text_content()=='最后关灯人'
         p.locator('#dialog [data-act=new]').click()
     p.reload()
     p.locator('#cover [data-act=gallery]').click()

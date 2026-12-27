@@ -50,6 +50,6 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   console.log(data)
   for(const p of profiles)console.log(p.name,percent(data.totals[p.id]))
   for(const [name,match] of [['普通',p=>!p.hidden && !p.extreme],['隐藏',p=>p.hidden],['极端',p=>p.extreme]]){
-    console.log(name+'结局合计',percent(profiles.filter(match).reduce((sum,p)=>sum+data.totals[p.id],0)))
+    console.log(name+'画像合计',percent(profiles.filter(match).reduce((sum,p)=>sum+data.totals[p.id],0)))
   }
 }

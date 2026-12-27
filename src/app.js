@@ -1,9 +1,9 @@
 import { cleanName, escapeText, letters, nameLimit, nameScale, playerName } from './player.js'
 import { titleScreen, guide } from './cover.js'
-import { metrics, times, days, redLine, extraEffort, priorities, hints, profiles, coordinationCost, rounds, two, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
+import { metrics, times, days, redLine, extraEffort, priorities, hints, profiles, coordinationCost, rounds, profileBadge, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
 import { team, portrait, sheet } from './team.js'
 import { icon } from './icons.js'
-import { makePoster, setHeroSheets, avatar, heroOf } from './poster.js'
+import { makePoster, sceneCaptions, setHeroSheets, avatar, heroOf } from './poster.js'
 
 const $ = q => document.querySelector(q)
 document.documentElement.style.setProperty('--sheet', 'url("' + new URL(sheet, document.baseURI).href + '")')
@@ -50,7 +50,7 @@ const openIcon=(pid, klass='')=>`<button class="face ${klass}" data-act="bio" da
 const active=()=>live(game).find(i=>eventAt(game,i).who===game.contact)
 const pendingCount=()=>live(game).length
 const lastIndex=()=>game.sequence[game.sequence.length-1]
-const delivered=()=>Array.from({length:(game.day+1)*2},(_,i)=>i)
+const delivered=()=>[...game.sequence,...live(game)]
 const threads=pid=>delivered().filter(i=>eventAt(game,i).who===pid)
 const star=id=>store.favorites.includes(id)
 // Keep old numeric keys for the original hero. Unlock progress is by title.
@@ -58,8 +58,10 @@ const awardKey=(id,hero)=>hero==='male'?'m'+id:String(id)
 const count=()=>profiles.filter(p=>store.archive[p.id]||store.archive[awardKey(p.id,'male')]).length
 const cover=$('#cover')
 
-let switching=false
+let switching=false, endingTimer
 function home(newPlayer=false) {
+  clearTimeout(endingTimer)
+  endingTimer=undefined
   switching=newPlayer
   stopTimers()
   modal.close()
@@ -157,7 +159,7 @@ function card(id) {
 function journalLinks() {
   return `<div class="journal">
     <button data-act="review">${icon('history',22)}决策记录 ${icon('next',17)}</button>
-    <button data-act="gallery">${icon('trophy',23)}结局图鉴 <small>${count()} / ${profiles.length}</small>${icon('next',17)}</button>
+    <button data-act="gallery">${icon('trophy',23)}画像图鉴 <small>${count()} / ${profiles.length}</small>${icon('next',17)}</button>
   </div>`
 }
 function progress() {
@@ -226,7 +228,7 @@ function inbox() {
     </div>
     <label class="searchbox">${icon('search',18)}<input id="search" autocomplete="off" placeholder="${directory?'搜索同事或部门':'搜索本周消息'}" type="search"></label>
     <div id="threads">${sidebarRows()}</div>
-    <button class="me" data-act="bio" data-id="0">${portrait(0)}<span><strong><bdi>${escapeText(playerName(game))}</bdi><em>我</em></strong><small>HR Business Partner</small></span>${icon('next',19)}</button>`
+    <button class="me" data-act="bio" data-id="0">${portrait(0)}<span><strong><bdi>${escapeText(playerName(game))}</bdi><em>我</em></strong><small>${team[0].role}</small></span>${icon('next',19)}</button>`
   $('#search').value=query
   $('#threads').scrollTop=previous
 }
@@ -322,9 +324,14 @@ function replies(stage=3) {
     const index=live(game)[0],sc=eventAt(game,index)
     html=`<button class="incoming" data-act="thread" data-id="${sc.who}">${portrait(sc.who)}
       <span class="snippet"><strong>${team[sc.who].name} <em>待回复</em></strong><span class="preview">${subject(sc)}</span></span>${icon('arrow')}</button>`
+  } else if(game.day<2) {
+    const next=eventAt(game,(game.day+1)*2)
+    html=`<button data-act="advance" class="primary next-day">${icon('calendar')}
+      <span>进入${days[game.day+1]}<small>「${next.follows}」有了新情况</small></span>${icon('arrow')}</button>`
+  } else if(endingTimer!==undefined) {
+    html='<div class="waiting" role="status">周五 · 本周的消息都回完了</div>'
   } else {
-    html=game.day<2?`<button data-act="advance" class="primary">${icon('calendar')}进入${days[game.day+1]} · 查看新消息 ${icon('arrow')}</button>`:
-    `<button data-act="result" class="primary">${icon('trophy',24)}查看我的 HR 画像</button>`
+    html=`<button data-act="result" class="primary">${icon('trophy',24)}回看本周画像</button>`
   }
   $('#composer').className=i!==undefined&&stage===3&&!typing?'deciding':''
   $('#composer').innerHTML=html
@@ -372,6 +379,7 @@ function respond(choice) {
   if(game.sequence.length===6) {
     const {profile}=evaluate(game)
     game.awardId=profile.id
+    endingTimer=setTimeout(endWeek,slow()?3400:1800)
     store.archive[awardKey(profile.id,heroOf(game))]=JSON.parse(JSON.stringify(game))
   }
   save()
@@ -406,10 +414,10 @@ function bio(id) {
     ${id?action:journalLinks()}`, 'identity-modal')
 }
 function info() {
-  show('本周状态',`<div class="intro">${escapeText(playerName(game))}，你是上海办公室的 HRBP。周一、周三、周五，每天有两段对话等你回复，先回谁由你决定。</div>
+  show('本周状态',`<div class="intro">${escapeText(playerName(game))}，你是上海办公室的 HRBP。周一、周三、周五，每天依次处理两条消息。周三和周五，先看看上一件事有了什么进展。</div>
     ${metrics.map((s,i)=>`<div class="info-row">${icon(symbols[i],26)}<div><b>${s}　${stats(game)[i]}</b>
       <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。',`协调双方最费精力。第 3 次起，每次共益会额外消耗 ${extraEffort.slice(2).join('、')} 点精力。`][i]}</p></div></div>`).join('')}
-    <p class="intro">周五结算时，信任或认可低于 ${redLine} 分，或精力耗尽，会触发极端结局。故事与角色均属虚构。</p>
+    <p class="intro">周五揭晓画像时，会先看精力是否耗尽，再看信任或认可是否低于 ${redLine} 分。故事与角色均属虚构。</p>
     ${progress()}${journalLinks()}`)
 }
 function settings() {
@@ -419,15 +427,15 @@ function settings() {
     <button data-act="status">玩法与状态 ${icon('next')}</button>
     <button data-act="home">返回封面 ${icon('home')}</button>
     <button data-act="restart">重新开始 ${icon('repeat')}</button></div>
-    <p class="muted">进度与结局只保存在当前浏览器。键盘 A / B / C 可快捷回复。</p>`)
+    <p class="muted">进度与画像只保存在当前浏览器。键盘 A / B / C 可快捷回复。</p>`)
 }
 function gallery() {
-  show('结局图鉴',`<div class="muted">已解锁 ${count()} / ${profiles.length}　·　两位主角分别保留最近一张卡</div>
+  show('画像图鉴',`<div class="muted">已解锁 ${count()} / ${profiles.length}　·　两位主角分别保留最近一张卡</div>
     <div class="collection">${profiles.map(p=>{
       const records=['female','male'].map(hero=>store.archive[awardKey(p.id,hero)]).filter(Boolean)
-      const label=p.extreme?'极端结局':p.hidden?'隐藏结局':p.name
-      if(!records.length)return `<button disabled><b>${two(p.id+1)}</b><span>${label}<small>${(p.hidden||p.extreme)?hints[p.id-6]:'尚未解锁'}</small></span>${icon('lock',20)}</button>`
-      return records.map(record=>`<button class="earned${p.extreme?' rare':''}" data-act="archive" data-id="${p.id}" data-hero="${heroOf(record)}"><b>${two(p.id+1)}</b>
+      const label=profileBadge(p) || (p.extreme?'尚未解锁':p.name)
+      if(!records.length)return `<button disabled><span>${label}<small>${(p.hidden||p.extreme)?hints[p.id-6]:'尚未解锁'}</small></span>${icon('lock',20)}</button>`
+      return records.map(record=>`<button class="earned${p.extreme?' rare':''}" data-act="archive" data-id="${p.id}" data-hero="${heroOf(record)}">
         ${avatar(p,heroOf(record))}
         <span>${p.name}<small>${escapeText(playerName(record))} · ${heroOf(record)==='male'?'男主角':'女主角'}</small></span>
         ${icon('trophy',20)}</button>`).join('')
@@ -437,7 +445,7 @@ function review(target=game, only=null) {
   const history=decisions(target).filter(row=>only===null||row.index===only)
   show(only===null?'决策记录':'前情回顾',history.length?`<div class="recap">${history.map(row=>
     `<article>${portrait(row.who)}<div><strong>${team[row.who].name} · ${row.title}</strong>
-      ${only===null?'':`<p>${eventAt(target,row.index).situation}</p><p>${eventAt(target,row.index).ask}</p>`}
+      ${only===null?'':`<p>${escapeText(eventAt(target,row.index).greeting)}<br>我　${eventAt(target,row.index).ack}</p><p>${eventAt(target,row.index).situation}</p><p>${eventAt(target,row.index).ask}</p>`}
       <p class="recap-sent">你回复「${row.label}」</p><small>${priorities[row.choice]}　·　${days[Math.floor(row.index/2)]}</small>
       <p class="response">${team[row.who].first}　${row.effect}</p></div></article>`).join('')}</div>
       ${only===null?'':'<button class="primary" data-act="close">返回当前对话</button>'}`:
@@ -452,24 +460,43 @@ function readFile(i) {
   if($('#composer').className==='deciding') messages(3,false)
 }
 
-function result(target) {
+// Keep the final reply on screen and let an open conversation or file review finish.
+function endWeek() {
+  if (modal.open || document.hidden || typing || document.body.matches('.show-inbox,.show-desk')) {
+    endingTimer=setTimeout(endWeek,400)
+    return
+  }
+  show('周五 · 18:00',`<div class="dusk" role="status">
+    <span>周五　18:00</span><strong>忙碌的一周，终于收工了。</strong>
+    <p>你合上电脑，看见窗外的灯一盏盏亮了起来。</p>
+  </div>`,'week-end')
+  // Render while the office fades out, so the illustration is ready on reveal.
+  const ready=makePoster(game).catch(()=>null)
+  endingTimer=setTimeout(()=>result(game,ready),slow()?2400:1600)
+}
+function result(target,ready) {
+  if(target===game) {
+    clearTimeout(endingTimer)
+    endingTimer=undefined
+    if(cover.hidden)replies()
+  }
   currentReport=target
   const {profile:p,lean}=evaluate(target)
   const owner=escapeText(playerName(target))
-  const title=p.extreme?`${owner} 的极端结局`:p.hidden?`${owner} 解锁了隐藏结局！`:`${owner} 的 HR 画像`
+  const title=p.hidden?`${owner} 解锁了${profileBadge(p)}！`:`${owner} 的 HR 画像`
   show(title,`<div class="report${p.extreme?' severe':''}">
-    <div class="poster-slot"><img id="poster" alt="${owner} 的职业画像卡 · ${p.name}。${p.quote}${p.lines.join('')}"></div>
+    <div class="poster-slot"><img id="poster" alt="${owner} 的 HR 画像 · ${p.name}，${sceneCaptions[p.id]}"></div>
     <div class="report-body"><div class="lean">${lean}</div><h2>${p.name}</h2>
-    <p>${p.note}</p>
+    <strong class="verdict">${p.quote}</strong><p>${p.note}</p>
     <button class="primary" data-act="share">${icon('share',19)}保存分享卡</button>
     <button class="secondary" data-act="${game.sequence.length===6?'new':'close'}">${game.sequence.length===6?'再玩一局':cover.hidden?'继续本局':'返回封面'}</button></div></div>`, 'result')
-  preparePoster()
+  preparePoster(ready)
 }
-async function preparePoster() {
+async function preparePoster(ready) {
   const check=++token
   poster=null
   try {
-    const data=await makePoster(currentReport)
+    const data=await ready ?? await makePoster(currentReport)
     if(check!==token || !$('#poster'))return
     poster=data
     $('#poster').src=poster.url
@@ -521,7 +548,11 @@ document.addEventListener('keydown',e=>{
   const pos='abc'.indexOf(e.key.toLowerCase())
   if(pos!==-1)document.querySelectorAll('.option')[pos]?.click()
 })
+modal.addEventListener('cancel',e=>{
+  if(modal.matches('.week-end')) { e.preventDefault(); result(game) }
+})
 modal.addEventListener('click',e=>{
+  if(modal.matches('.week-end')) { result(game); return }
   if(e.target!==modal)return
   const r=modal.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
@@ -570,7 +601,7 @@ document.addEventListener('click',async e=>{
     case 'back-result':result(currentReport);break
     case 'share':shareCard();break
     case 'native':try{await navigator.share({files:[poster.file]})}catch(error){if(error.name!=='AbortError')toast('请长按图片保存')};break
-    case 'restart':show('重新开始？','<p class="intro">重新打卡后将开始新的一局，已解锁的结局会保留。</p><button class="primary" data-act="new">返回封面打卡</button><button class="secondary" data-act="close">取消</button>');break
+    case 'restart':show('重新开始？','<p class="intro">重新打卡后将开始新的一局，已解锁的画像会保留。</p><button class="primary" data-act="new">返回封面打卡</button><button class="secondary" data-act="close">取消</button>');break
     case 'new':home(true);break
   }
 })
