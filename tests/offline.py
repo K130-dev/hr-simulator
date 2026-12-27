@@ -45,20 +45,13 @@ with sync_playwright() as p:
             option=page.locator(f'.option[data-id="{choice}"]')
             label=option.locator('span').inner_text()
             option.click()
+            # No typing delay, extra dialog or confirmation after the last reply.
+            assert page.locator('dialog.result[open]').is_visible() == (i == 5)
             assert page.locator('.sent').last.inner_text()==label
             assert page.locator('.changes').last.is_visible()
             if i==0:
                 snap('feedback')
             if i<5: click('.incoming' if i%2==0 else '[data-act=advance]')
-        assert not page.locator('#composer [data-act=result]').count()
-        page.locator('dialog.week-end[open]').wait_for()
-        # Only the comic skyline should appear before the player's profile.
-        backdrop = page.locator('.dusk').evaluate(
-            'el => getComputedStyle(el, "::before").backgroundImage')
-        skyline = base64.b64encode((base / 'assets/clock-out.svg').read_bytes()).decode()
-        assert f'data:image/svg+xml;base64,{skyline}' in backdrop
-        assert not page.locator('#poster').count()
-        snap('friday')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
         assert page.locator('.report h2').text_content()==('逆风撑伞人' if width==390 else '兜底专业户')
         expected_title=name+(' 解锁了隐藏画像！' if width==390 else ' 的 HR 画像')
@@ -74,6 +67,9 @@ with sync_playwright() as p:
         click('[data-act=back-result]')
         assert not page.locator('.tally, [data-act=report-log], .report .recap').count()
         click('#dialog [data-act=close]')
+        assert page.locator('.sent').last.inner_text()==label
+        assert page.locator('.changes').last.is_visible()
+        assert page.locator('#composer [data-act=result]').is_visible()
         click('[data-act=menu]')
         click('#dialog [data-act=home]')
         assert '打卡上班' in page.locator('.play-button').inner_text()

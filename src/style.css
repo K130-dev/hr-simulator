@@ -239,7 +239,8 @@ dialog::backdrop{background:#15142460;backdrop-filter:blur(4px)}
 dialog.result{max-width:min(91vw,825px)}
 .report{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
 .poster-slot{aspect-ratio:5/7}
-#poster{width:100%;height:auto;border-radius:9px;border:var(--border);display:block;-webkit-touch-callout:default}
+.poster-slot canvas,#poster{width:100%;height:auto;border-radius:9px;border:var(--border);display:block;-webkit-touch-callout:default}
+.poster-slot canvas + #poster{display:none}
 .lean{background:var(--lilac);border:1.5px solid var(--ink);padding:2px 10px;border-radius:6px;display:inline-block;transform:rotate(-2deg);font-size:14px}
 .report h2{font-size:34px;margin:7px 0}
 .report p{font-size:16px;margin:12px 0 24px;line-height:1.8}
@@ -795,35 +796,5 @@ html[data-hero=male] .player-face.large i{background-size:407% 311%;background-p
 .next-day span{line-height:1.35}
 .next-day small{display:block;font-weight:500;font-size:13px}
 #composer>.next-day{gap:18px;padding:8px 10px}
-dialog.week-end{padding:0;max-width:min(94vw,100dvh,640px);cursor:pointer;overflow-x:hidden}
-.week-end::backdrop{background:#0a0d22c9}
-.week-end .modal-title{display:none}
-.dusk{
-  --gutter:clamp(16px,5vw,34px);
-  display:flex;flex-direction:column;align-items:flex-start;
-  padding-bottom:min(4dvh,28px)
-}
-.dusk::before{
-  content:"";width:100%;height:min(36dvh,60vw,240px);border-bottom:var(--border);
-  background:#ffb273 url('../assets/clock-out.svg') center 65%/cover no-repeat
-}
-.dusk>*{margin-inline:var(--gutter)}
-.dusk span{
-  margin-top:-18px;line-height:32px;padding:0 13px;font-weight:800;letter-spacing:.06em;
-  background:var(--yellow);border:var(--border);box-shadow:var(--shade);border-radius:7px
-}
-.dusk strong{margin-top:15px;font-size:clamp(18px,5.4vw,31px);line-height:1.4}
-.dusk p{margin-top:6px;font-size:clamp(14px,3.5vw,17px);color:#524962;text-wrap:pretty}
-@media(max-height:500px){
-  .dusk{--gutter:18px}
-  .dusk strong{margin-top:8px;font-size:20px}
-  .dusk p{font-size:14px;margin-top:2px}
-}
 .report .verdict{display:block;margin-top:14px;font-size:18px;line-height:1.5}
 @media(max-width:720px){.report .verdict{font-size:15px;margin-top:9px}}
-@media(prefers-reduced-motion:no-preference){
-  .dusk>*{animation:sunset .6s ease-out both}
-  .dusk strong{animation-delay:.14s}
-  .dusk p{animation-delay:.3s}
-  @keyframes sunset{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
-}

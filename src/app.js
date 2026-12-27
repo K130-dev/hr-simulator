@@ -58,10 +58,8 @@ const awardKey=(id,hero)=>hero==='male'?'m'+id:String(id)
 const count=()=>profiles.filter(p=>store.archive[p.id]||store.archive[awardKey(p.id,'male')]).length
 const cover=$('#cover')
 
-let switching=false, endingTimer
+let switching=false
 function home(newPlayer=false) {
-  clearTimeout(endingTimer)
-  endingTimer=undefined
   switching=newPlayer
   stopTimers()
   modal.close()
@@ -328,8 +326,6 @@ function replies(stage=3) {
     const next=eventAt(game,(game.day+1)*2)
     html=`<button data-act="advance" class="primary next-day">${icon('calendar')}
       <span>进入${days[game.day+1]}<small>「${next.follows}」有了新情况</small></span>${icon('arrow')}</button>`
-  } else if(endingTimer!==undefined) {
-    html='<div class="waiting" role="status">周五 · 本周的消息都回完了</div>'
   } else {
     html=`<button data-act="result" class="primary">${icon('trophy',24)}回看本周画像</button>`
   }
@@ -376,13 +372,19 @@ function switchTo(pid) {
 function respond(choice) {
   const i=active()
   if(i===undefined||typing||!answer(game,i,choice)) return
-  if(game.sequence.length===6) {
+  const complete=game.sequence.length===rounds
+  if(complete) {
     const {profile}=evaluate(game)
     game.awardId=profile.id
-    endingTimer=setTimeout(endWeek,slow()?3400:1800)
     store.archive[awardKey(profile.id,heroOf(game))]=JSON.parse(JSON.stringify(game))
   }
   save()
+  if(complete) {
+    // Keep the last exchange available behind the portrait, without a typing delay.
+    finish()
+    result(game)
+    return
+  }
   typing=slow()
   replies()
   messages()
@@ -460,48 +462,36 @@ function readFile(i) {
   if($('#composer').className==='deciding') messages(3,false)
 }
 
-// Keep the final reply on screen and let an open conversation or file review finish.
-function endWeek() {
-  if (modal.open || document.hidden || typing || document.body.matches('.show-inbox,.show-desk')) {
-    endingTimer=setTimeout(endWeek,400)
-    return
-  }
-  show('周五 · 18:00',`<div class="dusk" role="status">
-    <span>周五　18:00</span><strong>忙碌的一周，终于收工了。</strong>
-    <p>你合上电脑，看见窗外的灯一盏盏亮了起来。</p>
-  </div>`,'week-end')
-  // Render while the office fades out, so the illustration is ready on reveal.
-  const ready=makePoster(game).catch(()=>null)
-  endingTimer=setTimeout(()=>result(game,ready),slow()?2400:1600)
-}
-function result(target,ready) {
-  if(target===game) {
-    clearTimeout(endingTimer)
-    endingTimer=undefined
-    if(cover.hidden)replies()
-  }
+function result(target) {
   currentReport=target
   const {profile:p,lean}=evaluate(target)
   const owner=escapeText(playerName(target))
   const title=p.hidden?`${owner} 解锁了${profileBadge(p)}！`:`${owner} 的 HR 画像`
   show(title,`<div class="report${p.extreme?' severe':''}">
-    <div class="poster-slot"><img id="poster" alt="${owner} 的 HR 画像 · ${p.name}，${sceneCaptions[p.id]}"></div>
+    <div class="poster-slot"><canvas width="1080" height="1512" aria-hidden="true"></canvas><img id="poster" alt="${owner} 的 HR 画像 · ${p.name}，${sceneCaptions[p.id]}"></div>
     <div class="report-body"><div class="lean">${lean}</div><h2>${p.name}</h2>
     <strong class="verdict">${p.quote}</strong><p>${p.note}</p>
     <button class="primary" data-act="share">${icon('share',19)}保存分享卡</button>
     <button class="secondary" data-act="${game.sequence.length===6?'new':'close'}">${game.sequence.length===6?'再玩一局':cover.hidden?'继续本局':'返回封面'}</button></div></div>`, 'result')
-  preparePoster(ready)
+  preparePoster()
 }
-async function preparePoster(ready) {
+async function preparePoster() {
   const check=++token
+  const preview=$('.poster-slot canvas')
+  const img=$('#poster')
   poster=null
   try {
-    const data=await ready ?? await makePoster(currentReport)
-    if(check!==token || !$('#poster'))return
+    // Show the drawn card immediately while its downloadable PNG is encoded.
+    const data=await makePoster(currentReport,preview)
+    if(check!==token || !img.isConnected)return
     poster=data
-    $('#poster').src=poster.url
+    if(preview) img.onload=()=>preview.remove()
+    img.src=poster.url
     if($('#download'))shareCard()
-  } catch { if($('#poster')) $('#poster').alt='请点保存分享卡重试' }
+  } catch {
+    preview?.remove()
+    img.alt='请点保存分享卡重试'
+  }
 }
 function shareCard() {
   const canShare=poster?.file && navigator.share && navigator.canShare?.({files:[poster.file]})
@@ -548,11 +538,7 @@ document.addEventListener('keydown',e=>{
   const pos='abc'.indexOf(e.key.toLowerCase())
   if(pos!==-1)document.querySelectorAll('.option')[pos]?.click()
 })
-modal.addEventListener('cancel',e=>{
-  if(modal.matches('.week-end')) { e.preventDefault(); result(game) }
-})
 modal.addEventListener('click',e=>{
-  if(modal.matches('.week-end')) { result(game); return }
   if(e.target!==modal)return
   const r=modal.getBoundingClientRect()
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()

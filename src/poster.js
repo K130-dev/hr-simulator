@@ -38,12 +38,12 @@ function image(src) {
 }
 
 // Export just the illustration and its label. All interpretation stays in the UI.
-export async function makePoster(game) {
+export async function makePoster(game,preview) {
   const {profile:p}=evaluate(game)
   const [sheet,mark]=await Promise.all([
     image(scenes[p.id>>1]),image('assets/mark.svg'),document.fonts?.load('900 50px Display')
   ])
-  const canvas=document.createElement('canvas')
+  const canvas=preview ?? document.createElement('canvas')
   const W=canvas.width=1080,H=canvas.height=1512
   const c=canvas.getContext('2d')
   c.imageSmoothingQuality='high'
