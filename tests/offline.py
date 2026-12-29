@@ -63,6 +63,11 @@ with sync_playwright() as p:
         assert png.startswith('data:image/png;base64,')
         data=base64.b64decode(png.split(',')[1])
         assert data[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('!II',data[16:24])==(1080,1512)
+        with page.expect_download() as pending:
+            click('a[download]')
+        download = pending.value
+        assert download.suggested_filename.endswith('.png')
+        assert download.path().read_bytes() == data
         (qa/f'poster-{width}.png').write_bytes(data)
         click('[data-act=back-result]')
         assert not page.locator('.tally, [data-act=report-log], .report .recap').count()

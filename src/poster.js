@@ -38,12 +38,11 @@ function image(src) {
 }
 
 // Export just the illustration and its label. All interpretation stays in the UI.
-export async function makePoster(game,preview) {
-  const {profile:p}=evaluate(game)
-  const [sheet,mark]=await Promise.all([
-    image(scenes[p.id>>1]),image('assets/mark.svg'),document.fonts?.load('900 50px Display')
+export async function drawPoster(canvas,p,hero,name,wechat=false) {
+  const [sheet,mark,qr]=await Promise.all([
+    image(scenes[p.id>>1]),image('assets/mark.svg'),wechat && image('assets/play-qr.png'),
+    document.fonts?.load('900 50px Display')
   ])
-  const canvas=preview ?? document.createElement('canvas')
   const W=canvas.width=1080,H=canvas.height=1512
   const c=canvas.getContext('2d')
   c.imageSmoothingQuality='high'
@@ -59,7 +58,7 @@ export async function makePoster(game,preview) {
   c.fillStyle=bg
   c.fillRect(0,0,W,H)
   const w=sheet.naturalWidth/2,h=sheet.naturalHeight/2
-  const x=(p.id%2)*w,y=heroOf(game)==='male'?h:0
+  const x=(p.id%2)*w,y=hero==='male'?h:0
   // Inset a few pixels so that the other panels cannot bleed into this one.
   c.drawImage(sheet,x+4,y+4,w-8,h-8,0,0,W,W)
 
@@ -86,21 +85,35 @@ export async function makePoster(game,preview) {
   }
   c.restore()
 
-  const titleSize=p.name.length===4?178:169
+  const titleSize=qr?132:p.name.length===4?178:169
+  const center=qr?386:540, width=qr?660:966
   c.font='900 '+titleSize+'px '+font
   c.textAlign='center'
   c.strokeStyle=fg
   c.lineWidth=4
-  c.strokeText(p.name,540,1282,966)
-  text(p.name,540,1282,titleSize,966,fg,'center')
+  c.strokeText(p.name,center,1282,width)
+  text(p.name,center,1282,titleSize,width,fg,'center')
   c.fillStyle=fg
-  c.fillRect(60,1341,960,5)
+  c.fillRect(60,1341,qr?650:960,5)
   c.drawImage(mark,56,1382,83,76)
-  text('HR SIMULATOR',155,1443,56,336,fg,'left','Display')
-  text(playerName(game),1018,1441,57,492,fg,'right')
+  if(qr) {
+    text(name || '长按识别，测测你的 HR 画像',155,1437,45,556)
+    c.drawImage(qr,746,1150,287,287)
+  } else {
+    text('HR SIMULATOR',155,1443,56,336,fg,'left','Display')
+    text(name,1018,1441,57,492,fg,'right')
+  }
   c.strokeStyle=ink
   c.lineWidth=24
   c.strokeRect(0,0,W,H)
+}
+
+export async function makePoster(game,preview,wechat=false) {
+  const {profile:p}=evaluate(game)
+  const canvas=preview ?? document.createElement('canvas')
+  await drawPoster(canvas,p,heroOf(game),playerName(game),wechat)
+  // WeChat's named card stays on the device. Keep the data URL small.
+  if(wechat) return {url:canvas.toDataURL('image/jpeg',.93)}
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(!blob)throw new Error('无法生成图片')
   const url=await new Promise((resolve,reject)=>{

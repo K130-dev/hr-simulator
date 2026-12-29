@@ -17,6 +17,12 @@
 - `python tests/cards.py` 在开发服务运行时检查 24 张卡片的画像、文案、PNG 尺寸和旧图鉴。
 - `node scripts/audit.js` 枚举 5,311 组有效首局搭配和各自的 729 种选择，打印画像分布并逐组检查比例。生成评审页时也会执行这项检查。
 
+## 微信在线分享
+
+在已有 Python Playwright、Chromium 和中文字体的环境中运行 `npm run build:wechat`，再运行 `python tests/wechat.py`。将 `dist/index.html` 和 `dist/cards/` 一同部署到 [在线试玩站](https://hr-simulator-play.xhpakashi.chatgpt.site/)。若更换域名，请重新生成指向新地址的 `assets/play-qr.png`（287 × 287，含白边），重建后扫码核对。`npm run build` 仍生成独立运行的单文件版本。
+
+微信分享时默认请求对应角色和画像的无署名 JPEG，文件名只含角色和画像编号。显示昵称、离线打开或图片加载失败时，浏览器在本机绘制卡片。测试脚本模拟微信浏览器标识，验证图片路径、横向溢出、昵称开关、截屏视图及断网回退。发布后还需用 iOS 和安卓微信分别长按插画，检查保存到相册、发送给朋友和识别二维码。
+
 ## 更新下载包
 
 1. 在项目根目录运行 `npm ci`、`npm test` 和 `npm run package`。打包使用 Python 3.9+ 和 Go 1.27.5，脚本可通过环境变量 `GO` 指定 Go 可执行文件。只运行网页无需安装 Go。

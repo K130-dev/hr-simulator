@@ -798,3 +798,30 @@ html[data-hero=male] .player-face.large i{background-size:407% 311%;background-p
 #composer>.next-day{gap:18px;padding:8px 10px}
 .report .verdict{display:block;margin-top:14px;font-size:18px;line-height:1.5}
 @media(max-width:720px){.report .verdict{font-size:15px;margin-top:9px}}
+
+/* The whole image remains a native long-press target in WeChat. */
+dialog.wx-share{width:95vw;max-width:480px;max-height:96vh;max-height:96dvh;padding:16px 14px 6px}
+.wx-share .modal-title{margin-bottom:14px}
+.wx-share h2{font-size:clamp(17px,5vw,21px)}
+.wx-card{text-align:center}
+.wx-frame{margin:auto;width:min(100%,max(180px,calc((96vh - 240px) / 1.4)));width:min(100%,max(180px,calc((96dvh - 240px) / 1.4)));aspect-ratio:5/7;display:grid;place-items:center;background:var(--cream);border-radius:9px}
+.wx-frame img{display:block;width:100%;height:auto;border-radius:inherit;-webkit-touch-callout:default}
+.wx-tip{margin:10px 0 12px;font-size:14px;line-height:1.5}
+.wx-capture{display:none}
+.wx-tools{display:flex;gap:12px}
+.wx-tools button{min-height:44px;font-size:15px;padding:4px}
+.wx-tools button:disabled{opacity:.55}
+.wx-card .details-link{margin:2px auto}
+dialog.wx-full{background:#111;color:white;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;padding:0;border:none;box-shadow:none;border-radius:0}
+.wx-full .modal-title,.wx-full .wx-tip,.wx-full .details-link,.wx-full [data-act=wx-name]{display:none}
+.wx-full .wx-capture{display:block;font-size:14px;color:#ddd}
+.wx-full .wx-card{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wx-full .wx-frame{margin:0;border-radius:0;width:min(100%,calc((100vh - 100px) / 1.4));width:min(100%,calc((100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.4))}
+.wx-full .wx-tools button{background:transparent;box-shadow:none;border:1px solid #aaa;padding:6px 20px;font-size:14px}
+
+@media(max-height:640px) {
+  dialog.wx-share:not(.wx-full){padding:10px 10px 3px}
+  .wx-share .modal-title{margin-bottom:8px}
+  .wx-tip{margin:6px 0 9px}
+  .wx-share:not(.wx-full) .wx-frame{width:min(100%,max(160px,calc((96dvh - 211px) / 1.4)))}
+}

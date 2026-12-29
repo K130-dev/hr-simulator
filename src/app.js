@@ -3,12 +3,13 @@ import { titleScreen, guide } from './cover.js'
 import { metrics, times, days, redLine, extraEffort, priorities, hints, profiles, coordinationCost, rounds, profileBadge, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
 import { team, portrait, sheet } from './team.js'
 import { icon } from './icons.js'
-import { makePoster, sceneCaptions, setHeroSheets, avatar, heroOf } from './poster.js'
+import { drawPoster, makePoster, sceneCaptions, setHeroSheets, avatar, heroOf } from './poster.js'
 
 const $ = q => document.querySelector(q)
 document.documentElement.style.setProperty('--sheet', 'url("' + new URL(sheet, document.baseURI).href + '")')
 setHeroSheets()
 const modal = $('#dialog')
+const wechat=/MicroMessenger/i.test(navigator.userAgent)
 const key='orbit.hr.chat.v2'
 const symbols=['heart','approval','energy']
 const audio=new Audio()
@@ -471,7 +472,7 @@ function result(target) {
     <div class="poster-slot"><canvas width="1080" height="1512" aria-hidden="true"></canvas><img id="poster" alt="${owner} 的 HR 画像 · ${p.name}，${sceneCaptions[p.id]}"></div>
     <div class="report-body"><div class="lean">${lean}</div><h2>${p.name}</h2>
     <strong class="verdict">${p.quote}</strong><p>${p.note}</p>
-    <button class="primary" data-act="share">${icon('share',19)}保存分享卡</button>
+    <button class="primary" data-act="share">${icon('share',19)}${wechat?'保存 / 转发':'保存分享卡'}</button>
     <button class="secondary" data-act="${game.sequence.length===6?'new':'close'}">${game.sequence.length===6?'再玩一局':cover.hidden?'继续本局':'返回封面'}</button></div></div>`, 'result')
   preparePoster()
 }
@@ -481,8 +482,8 @@ async function preparePoster() {
   const img=$('#poster')
   poster=null
   try {
-    // Show the drawn card immediately while its downloadable PNG is encoded.
-    const data=await makePoster(currentReport,preview)
+    // Show the canvas until the encoded image is ready.
+    const data=await makePoster(currentReport,preview,wechat)
     if(check!==token || !img.isConnected)return
     poster=data
     if(preview) img.onload=()=>preview.remove()
@@ -490,10 +491,60 @@ async function preparePoster() {
     if($('#download'))shareCard()
   } catch {
     preview?.remove()
-    img.alt='请点保存分享卡重试'
+    img.alt=wechat?'请点「保存 / 转发」重试':'请点保存分享卡重试'
+  }
+}
+// WeChat can use its own long-press menu on an ordinary HTTPS image.
+// Only fixed, anonymous card paths go over the network.
+async function wechatCard(named=false) {
+  const report=currentReport
+  const {profile}=evaluate(report)
+  const hero=heroOf(report)
+  show('长按插画，保存或转发',`
+    <div class="wx-card">
+      <div class="wx-frame" aria-live="polite">正在准备分享卡…</div>
+      <p class="wx-tip">选「保存图片」存相册，或选「发送给朋友」</p>
+      <p class="wx-capture">用手机截屏即可保存</p>
+      <div class="wx-tools">
+        <button class="secondary" data-act="wx-name" aria-pressed="${named}">${icon('profile',18)}${named?'隐藏昵称':'显示昵称'}</button>
+        <button class="primary" data-act="wx-zoom" disabled>全屏看图</button>
+      </div>
+      <button class="details-link" data-act="back-result">返回画像</button>
+    </div>`,'wx-share')
+  const frame=modal.querySelector('.wx-frame')
+  const image=new Image()
+  image.alt=profile.name+' · '+sceneCaptions[profile.id]
+  try {
+    const hosted=!named && import.meta.env?.WECHAT_CARDS
+    const loaded=hosted && await new Promise(resolve=>{
+      const timer=setTimeout(()=>resolve(false),6000)
+      image.onload=()=>{clearTimeout(timer);resolve(true)}
+      image.onerror=()=>{clearTimeout(timer);resolve(false)}
+      image.src=new URL(`cards/${hero}-${profile.id}.jpg`,document.baseURI).href
+    })
+    if(!frame.isConnected)return
+    if(!loaded) {
+      // Render locally on network failure without revealing the player's name.
+      if(named && poster) image.src=poster.url
+      else {
+        const canvas=document.createElement('canvas')
+        await drawPoster(canvas,profile,hero,named?playerName(report):'',true)
+        image.src=canvas.toDataURL('image/jpeg',.93)
+      }
+      await image.decode()
+      if(!frame.isConnected)return
+      modal.querySelector('.wx-tip').textContent='长按没反应？点「全屏看图」后用手机截屏。'
+    }
+    frame.replaceChildren(image)
+    modal.querySelector('[data-act=wx-zoom]').disabled=false
+  } catch {
+    if(!frame.isConnected)return
+    frame.innerHTML='<button class="secondary" data-act="wx-retry">图片加载失败，点此重试</button>'
+    modal.querySelector('.wx-tip').textContent='也可以返回画像，直接截屏。'
   }
 }
 function shareCard() {
+  if(wechat)return wechatCard()
   const canShare=poster?.file && navigator.share && navigator.canShare?.({files:[poster.file]})
   show('保存分享卡',`<div class="share" id="download">${poster?`
     <img id="poster" alt="分享卡" src="${poster.url}">
@@ -586,6 +637,14 @@ document.addEventListener('click',async e=>{
     case 'archive':result(store.archive[awardKey(id,b.dataset.hero)]);break
     case 'back-result':result(currentReport);break
     case 'share':shareCard();break
+    case 'wx-name':wechatCard(b.getAttribute('aria-pressed')!=='true');break
+    case 'wx-retry':wechatCard(modal.querySelector('[data-act=wx-name]').getAttribute('aria-pressed')==='true');break
+    case 'wx-zoom':{
+      const full=modal.classList.toggle('wx-full')
+      b.textContent=full?'退出全屏':'全屏看图'
+      modal.scrollTop=0
+      break
+    }
     case 'native':try{await navigator.share({files:[poster.file]})}catch(error){if(error.name!=='AbortError')toast('请长按图片保存')};break
     case 'restart':show('重新开始？','<p class="intro">重新打卡后将开始新的一局，已解锁的画像会保留。</p><button class="primary" data-act="new">返回封面打卡</button><button class="secondary" data-act="close">取消</button>');break
     case 'new':home(true);break
