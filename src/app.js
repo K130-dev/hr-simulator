@@ -79,7 +79,7 @@ function openDesk() {
   $('#app').hidden=false
   // Earlier saves may have been left on a filler chat.
   switchTo(threads(game.contact).length ? game.contact : eventAt(game,live(game)[0]??lastIndex()).who)
-  if(!live(game).length)endDay()
+  if(!live(game).length)scheduleRecap()
 }
 
 function start(name,hero) {
@@ -274,7 +274,7 @@ function block(i,stage) {
     ${row(who,bubble(escapeText(sc.greeting)))}
     ${row(0,bubble(sc.ack))}
     ${row(who,group)}
-    ${pending?'':row(0,bubble(sc.options[choice].label,'sent')) + (typing && latest?row(who,writing()):row(who,bubble(sc.options[choice].effect))+delta(i))}
+    ${pending?'':row(0,bubble(sc.options[choice].label,'sent')) + (typing && latest?row(who,writing()):row(who,bubble(sc.options[choice].effect,'feedback'))+delta(i))}
   </section>`
 }
 
@@ -306,6 +306,7 @@ let following=true
 $('#scroll').addEventListener('scroll',()=>{
   const el=$('#scroll')
   following=el.scrollHeight-el.scrollTop-el.clientHeight<18
+  if(!following)cancelRecap()
 })
 if ('ResizeObserver' in window) {
   const observer=new ResizeObserver(()=>{ if(following) bottom() })
@@ -341,7 +342,36 @@ function paint(stage=3) {
   replies(stage)
   messages(stage)
 }
+// Start the reading interval only after the reply and score badges have appeared.
+// The player can open the recap earlier or stay in the chat by scrolling back.
+let recapFrame, recapTimer
+function cancelRecap() {
+  cancelAnimationFrame(recapFrame)
+  clearTimeout(recapTimer)
+  recapFrame=recapTimer=undefined
+}
+function scheduleRecap() {
+  cancelRecap()
+  const block=$('#block'+lastIndex())
+  const reply=block?.querySelector('.feedback')
+  if(!reply || modal.open || document.body.className)return
+  const delay=Math.min(5000,Math.max(2500,1000+letters(reply.textContent).length*130))
+  function waitForReply() {
+    if(!reply.isConnected || !following || modal.open)return cancelRecap()
+    if(document.hidden || block.getAnimations?.({subtree:true}).some(a=>a.playState==='running')) {
+      recapFrame=requestAnimationFrame(waitForReply)
+      return
+    }
+    recapFrame=undefined
+    recapTimer=setTimeout(()=>{
+      recapTimer=undefined
+      if(reply.isConnected && following && !document.hidden && !modal.open && !document.body.className)endDay()
+    },delay)
+  }
+  recapFrame=requestAnimationFrame(waitForReply)
+}
 function stopTimers(){
+  cancelRecap()
   clearTimeout(animation)
   typing=false
 }
@@ -388,7 +418,7 @@ function respond(choice) {
 function finish() {
   stopTimers()
   paint()
-  if(!live(game).length && !modal.open)endDay()
+  if(!live(game).length)scheduleRecap()
 }
 
 function endDay() {
@@ -420,6 +450,7 @@ function hidePanel() {
   document.body.classList.remove('show-inbox','show-desk')
 }
 function show(title,body,kind='') {
+  cancelRecap()
   hidePanel()
   modal.className=kind
   modal.innerHTML=`<div class="modal-title"><h2 id="modal-title">${title}</h2>${btn('close','close','关闭')}</div>${body}`
@@ -629,7 +660,10 @@ function soundToggle(){
   audioState()
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)audio.pause()
+  if(document.hidden){
+    audio.pause()
+    if(recapTimer!==undefined || recapFrame!==undefined)scheduleRecap()
+  }
   else if(sound)audio.play().catch(()=>{})
 })
 document.addEventListener('input',e=>{
@@ -668,7 +702,7 @@ document.addEventListener('click',async e=>{
       modal.close()
       if($('.inbox-toggle').offsetWidth)document.body.classList.add('show-inbox')
       break
-    case 'inbox':document.body.classList.add('show-inbox');break
+    case 'inbox':cancelRecap();document.body.classList.add('show-inbox');break
     case 'hideInbox':hidePanel();break
     case 'recap-day':endDay();break
     case 'advance':if(advance(game))switchTo(game.contact);break

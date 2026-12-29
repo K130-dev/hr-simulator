@@ -120,7 +120,7 @@ input[type=search]{flex:1;color:var(--ink);font-size:14px;outline:none}
 .mine{flex-direction:row-reverse}
 .mine .stack{align-items:end}
 .mine .bubble{background:var(--lilac);border-radius:14px 4px 14px 14px}
-.bubble.sent,.incoming,.changes,.typing,.message:last-of-type .stack>*:last-child{animation:pop .24s ease both}
+.bubble.sent,.bubble.feedback,.incoming,.changes,.typing,.message:last-of-type .stack>*:last-child{animation:pop .24s ease both}
 .attachment{text-align:left;gap:12px;padding:10px 14px;border-radius:10px;max-width:100%;min-width:min(248px,100%)}
 .attachment strong,.attachment small{display:block}
 .attachment strong{font:600 15px/1.5 Arial,sans-serif;overflow-wrap:anywhere}

@@ -70,7 +70,9 @@ with sync_playwright() as pw:
             if i%2==0:
                 tap('.incoming')
                 continue
-            assert page.locator('dialog.day-end[open]').is_visible()
+            assert page.locator(f'#block{i} .feedback').is_visible()
+            assert not page.locator('dialog.day-end[open]').is_visible()
+            tap('[data-act=recap-day]')
             if i<5:
                 assert ('周三 10:24' if i==1 else '周五 15:37') in page.locator('.day-news').inner_text()
                 if i==1:
@@ -78,7 +80,8 @@ with sync_playwright() as pw:
                     tap('[data-act=recap-day]')
                     page.reload()
                     tap('[data-act=enter]')
-                    assert page.locator('dialog.day-end[open]').is_visible()
+                    assert not page.locator('dialog.day-end[open]').is_visible()
+                    page.locator('dialog.day-end[open]').wait_for()
                 tap('[data-act=advance]')
             else:
                 tap('dialog [data-act=result]')

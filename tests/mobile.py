@@ -129,6 +129,8 @@ with sync_playwright() as pw:
     original=p.locator('.option span').first.inner_text()
     p.keyboard.press('a')
     assert not p.locator('.todo').count() and p.locator('.inbox-done').count()==1
+    assert p.locator('#block1 .feedback').is_visible() and not p.locator('dialog[open]').count()
+    p.locator('dialog.day-end[open]').wait_for()
     original_topic='周一，你和 Ethan 聊过华东交付组裁撤 12 个岗位的事。'
     assert original_topic==p.locator('.day-news p').inner_text()
     assert 'George 收到了撤岗协商方案' in p.locator('.day-news strong').inner_text()
@@ -162,6 +164,7 @@ with sync_playwright() as pw:
     assert p.locator('#context .linked').count()==0
     second=p.locator('.option[data-id="1"] span').inner_text()
     tap('.option[data-id="1"]')
+    tap('[data-act=recap-day]')
     original_topic='周三，你和 Kevin 聊过客服引入 AI 后的夜班安排。'
     assert original_topic==p.locator('.day-news p').inner_text()
     assert 'Kevin 带来了第一批夜班同事' in p.locator('.day-news strong').inner_text()

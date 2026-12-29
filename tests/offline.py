@@ -45,8 +45,15 @@ with sync_playwright() as p:
             option=page.locator(f'.option[data-id="{choice}"]')
             label=option.locator('span').inner_text()
             option.click()
-            assert page.locator('dialog.day-end[open]').is_visible() == (i % 2 == 1)
+            assert not page.locator('dialog.day-end[open]').is_visible()
             if i % 2:
+                reply = page.locator(f'#block{i} .feedback')
+                assert reply.is_visible()
+                if width == 390:
+                    page.locator('dialog.day-end[open]').wait_for()
+                else:
+                    click('[data-act=recap-day]')
+                assert page.locator('.day-note p').inner_text()==reply.inner_text()
                 assert page.locator('.day-stats b').count() == 3
                 assert '精力' in page.locator('.day-summary').inner_text()
                 assert page.locator('.day-news').count() == int(i<5)
