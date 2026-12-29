@@ -25,6 +25,8 @@ test('All 44 exchanges have three unique replies with feedback and real contacts
 })
 test('Every first reply sends the corresponding follow-up',()=>{
   for(const [id,arc] of arcs.entries()) {
+    assert.ok(arc.opening.topic && arc.opening.topic!==arc.opening.title)
+    assert.equal(new Set(arc.branches.map(b=>b.update)).size,3)
     const game=newGame()
     game.arcs=[id,id]
     for (let i=0;i<3;i++) {
@@ -34,6 +36,10 @@ test('Every first reply sends the corresponding follow-up',()=>{
         assert.equal(follow.title,arc.branches[i].title)
         assert.equal(follow.follows,arc.opening.title)
         assert.equal(follow.source,pos-1)
+        assert.equal(follow.topic,arc.opening.topic)
+        assert.ok(follow.update)
+        assert.equal(follow.update,arc.branches[i].update)
+        assert.equal(follow.who,arc.branches[i].who)
       }
     }
   }

@@ -104,7 +104,7 @@ function sceneAt(game, index) {
   const story = arcs[game.arcs[Number(letter === 'b')]]
   if (key === letter) return story.opening
   const source = game.layout.indexOf(letter)
-  return { ...story.branches[game.answers[source]], follows: story.opening.title, source }
+  return { ...story.branches[game.answers[source]], follows: story.opening.title, topic: story.opening.topic, source }
 }
 
 export function evaluate(game) {

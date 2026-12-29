@@ -108,10 +108,7 @@ input[type=search]{flex:1;color:var(--ink);font-size:14px;outline:none}
 .linked:hover{background:#e7dfff}
 #conversation .linked{margin-bottom:16px}
 .context-body{flex:1}
-.context-line,.context-line strong{display:flex;align-items:center;gap:6px}
-.context-line{justify-content:space-between;flex-wrap:wrap;row-gap:0}
-.context-line strong{font-size:14px}
-.context-line small{font-size:13px}
+.context-line strong{display:flex;text-wrap:balance;align-items:center;gap:6px;font-size:14px}
 .last-choice{display:block;font-size:14px;color:#362b4a;margin-top:3px;line-height:1.5}
 .recap p.recap-sent{margin:10px 0 5px;background:#f0ebff;padding:7px 10px;border-radius:7px}
 .message{display:flex;gap:13px;align-items:flex-start}
@@ -387,7 +384,6 @@ dialog.result{max-width:min(91vw,825px)}
   #context:not(:empty){padding:6px var(--pad)}
   .linked{padding:6px 8px;gap:5px}
   .context-line strong,.last-choice{font-size:13px}
-  .context-line small{font-size:12px}
   .context-line strong svg{display:none}
   .timestamp{font-size:12px;padding-block:14px}
   .message{gap:9px}
@@ -474,7 +470,6 @@ dialog.result{max-width:min(91vw,825px)}
   #context:not(:empty){padding:4px 9px}
   .linked{padding:5px 8px;gap:5px}
   .context-line strong,.last-choice{font-size:12px}
-  .context-line small{font-size:11px}
   .context-line strong svg{display:none}
   #contact{justify-content:flex-start;height:auto;padding:0 8px;margin:0;border-bottom:var(--border);gap:6px}
   .inbox-toggle{position:relative;width:29px}
@@ -833,9 +828,10 @@ dialog.day-end{max-width:min(94vw,460px);padding:22px}
 .day-stats .gain{color:#007555}
 .day-stats .loss{color:#b53929}
 .day-summary{font-size:16px;line-height:1.65;margin:0 0 18px}
-.day-news{padding:13px 10px;background:#eee7ff;border-radius:12px;margin-bottom:16px}
+.day-news{align-items:flex-start;padding:12px;background:#eee7ff;border-radius:12px;margin-bottom:16px}
 .day-news span{color:#574287}
-.day-news strong{display:block;margin-top:2px;font-size:16px}
+.day-news p{font-size:14px;text-wrap:balance;line-height:1.45;color:#473863;margin:4px 0}
+.day-news strong{display:block;text-wrap:balance;font-size:16px;line-height:1.45}
 @media(max-width:365px),(max-height:650px){
   dialog.day-end{padding:14px;max-height:96vh;max-height:96dvh}
   .day-stats{margin:12px 0 10px}

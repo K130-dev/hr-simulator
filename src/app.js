@@ -174,7 +174,11 @@ function details() {
     ${progress()}${journalLinks()}`
 }
 // One row per colleague who has actually written this week, even after a callback.
-const subject=sc=>sc.follows ? '回访 · '+sc.follows : sc.title
+const subject=sc=>sc.follows ? '回访 · '+sc.topic : sc.title
+function reminder(sc) {
+  const origin=eventAt(game,sc.source)
+  return `${days[Math.floor(sc.source/2)]}，你和 ${team[origin.who].first} 聊过${sc.topic}。`
+}
 function threadRow(i) {
   const sc=eventAt(game,i),pid=sc.who,p=team[pid]
   const pending=game.answers[i]===null
@@ -206,7 +210,7 @@ function sidebarRows() {
     const p=team[pid],log=threads(pid)
     if(input && !match([p.name,p.role,p.dept]) && !log.some(i=>{
       const sc=eventAt(game,i),sent=sc.options[game.answers[i]]
-      return match([sc.greeting,sc.title,sc.follows,sc.situation,sc.ask,sc.ack,sent?.label,sent?.effect])
+      return match([sc.greeting,sc.title,sc.follows,sc.topic,sc.update,sc.situation,sc.ask,sc.ack,sent?.label,sent?.effect])
     }))continue
     const i=log[log.length-1]
     if(game.answers[i]===null)pending.push(i)
@@ -262,7 +266,7 @@ function block(i,stage) {
   const choice=game.answers[i]
   const pending=choice===null
   const latest=lastIndex()===i
-  const history=sc.follows && !pending ? contextCard(sc,i) : ''
+  const history=sc.follows && !pending ? contextCard(sc) : ''
   const group=(stage>=1?bubble(sc.situation):'')+(stage>=2 && sc.file ? fileTile(sc.file,i):'')+(stage>=3?bubble(sc.ask):writing())
   return `<section id="block${i}">
     <div class="timestamp">${days[Math.floor(i/2)]} ${times[i]} <b>${sc.title}</b></div>
@@ -276,13 +280,11 @@ function block(i,stage) {
 
 // Keep the earlier decision visible while the player chooses, even when
 // automatic scrolling moves the start of the current conversation offscreen.
-function contextCard(sc,index) {
+function contextCard(sc) {
   const i=sc.source,origin=eventAt(game,i),sent=origin.options[game.answers[i]]
-  const from=team[origin.who].first,to=team[sc.who].first
   return `<button data-act="linked" data-id="${i}" class="linked" aria-haspopup="dialog">
     <span class="context-body"><span class="context-line">
-      <strong>${icon('history',15)}${origin.title} · ${days[Math.floor(index/2)]}回访</strong>
-      <small>${days[Math.floor(i/2)]} · ${from}${from===to?'':' → '+to}</small>
+      <strong>${icon('history',15)}${reminder(sc)}</strong>
     </span><span class="last-choice">你当时回复「${sent.label}」</span></span>${icon('next',17)}</button>`
 }
 function messages(stage=3,scroll=true) {
@@ -290,7 +292,7 @@ function messages(stage=3,scroll=true) {
   const indices=threads(pid)
   const html=indices.map(i=>block(i,i===active()?stage:3)).join('')
   const i=active(),sc=i===undefined ? null : eventAt(game,i)
-  $('#context').innerHTML=sc?.follows ? contextCard(sc,i) : ''
+  $('#context').innerHTML=sc?.follows ? contextCard(sc) : ''
   $('#conversation').innerHTML=html
   if(scroll) bottom()
 }
@@ -405,8 +407,9 @@ function endDay() {
     </div>`).join('')}</div>
     <p class="day-summary">${summary}</p>
     ${next?`<div class="day-news">${portrait(next.who)}<div>
-      <span>${nextDay} ${times[nextIndex]} · ${team[next.who].name}</span>
-      <strong>「${next.follows || next.title}」有了新进展</strong>
+      <span>${nextDay} ${times[nextIndex]} · ${next.follows?'新进展':'新消息'}</span>
+      ${next.follows?`<p>${reminder(next)}</p><strong>${team[next.who].first} ${next.update}</strong>`:
+        `<strong>${team[next.who].first} 发来消息，想和你聊聊${next.title}。</strong>`}
     </div></div>
     <button data-act="advance" class="primary">查看${nextDay}的消息 ${icon('arrow')}</button>`:
     `<button data-act="result" class="primary">${icon('trophy')}查看我的 HR 终局</button>`}
