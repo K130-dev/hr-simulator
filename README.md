@@ -1,4 +1,11 @@
-![HR 模拟器 · 这一周，你会怎么回？](docs/readme/cover.png)
+<p align="center">
+  <a href="docs/readme/renshi-trailer.mp4?raw=true">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/cover.png">
+      <img src="docs/readme/renshi-preview.webp" width="100%" alt="人事之间 · HR 人格图鉴｜观看 28 秒游戏宣传片">
+    </picture>
+  </a>
+</p>
 
 <p align="center">
   <strong>Demo 7</strong> · 3 天 · 6 次回复 · 12 种画像
@@ -10,7 +17,7 @@
   <a href="https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Windows.zip?raw=true"><img src="docs/readme/windows.svg" width="38%" alt="下载 Windows 手机扫码包"></a>
 </p>
 
-**[在线试玩](https://hr-simulator-play.xhpakashi.chatgpt.site/)** · [查看线上版本归档和统计说明](sites/)
+**[在线试玩](https://hr-simulator-play.xhpakashi.chatgpt.site/)** · [下载宣传片](docs/readme/renshi-trailer.mp4?raw=true) · [版本归档与统计](sites/)
 
 **电脑上玩**，下载离线版，用浏览器打开就能打卡。**手机上玩**，按电脑系统下载扫码包。 [查看全部下载](downloads/)
 
