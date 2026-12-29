@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         page.set_default_timeout(8000)
         errors, urls = [], []
         page.on('pageerror', lambda e: errors.append(str(e)))
-        fail = False
+
 
         def respond(route):
             request = route.request
@@ -25,7 +25,7 @@ with sync_playwright() as pw:
             assert request.method == 'GET'
             if request.url == 'https://game.test/':
                 route.fulfill(path=out / 'index.html', content_type='text/html')
-            elif request.url.startswith('https://game.test/cards/') and not fail:
+            elif request.url.startswith('https://game.test/cards/'):
                 route.fulfill(path=out / 'cards' / request.url.split('/')[-1], content_type='image/jpeg')
             else:
                 route.abort()
@@ -40,53 +40,98 @@ with sync_playwright() as pw:
             return page.locator('.wx-frame img').get_attribute('src')
 
         page.route('**/*', respond)
-        page.add_init_script('Math.random=()=>.993; navigator.share=()=>{}; navigator.canShare=()=>true')
+        page.add_init_script('''
+            Math.random=()=>.993
+            const draw=CanvasRenderingContext2D.prototype.fillText
+            window.labels=[]
+            CanvasRenderingContext2D.prototype.fillText=function(...args){
+                labels.push(args[0])
+                return draw.apply(this,args)
+            }
+            window.shared=[]
+            window.copy=[]
+            navigator.share=async ({files})=>{
+                const [file]=files
+                shared.push([file.name,file.type,file.size,navigator.userActivation.isActive])
+            }
+            navigator.canShare=()=>true
+            Object.defineProperty(navigator,'clipboard',{value:{
+                write:async items=>copy.push((await items[0].getType('image/png')).size),
+                writeText:async text=>copy.push(text)
+            }})
+        ''')
         page.goto('https://game.test/')
+        assert page.locator('#badge-name + span').inner_text()=='HR'
         tap(f'.hero-option input[value={hero}]')
         page.fill('#player-name','微信测试用户')
         tap('[data-act=enter]')
         for i, choice in enumerate([2,0,1,0,1,2]):
             tap(f'.option[data-id="{choice}"]')
-            if i < 5:
-                tap('.incoming' if i%2==0 else '[data-act=advance]')
-        page.wait_for_function("document.querySelector('#poster')?.naturalHeight === 1512")
+            if i%2==0:
+                tap('.incoming')
+                continue
+            assert page.locator('dialog.day-end[open]').is_visible()
+            if i<5:
+                assert ('周三 10:24' if i==1 else '周五 15:37') in page.locator('.day-news').inner_text()
+                if i==1:
+                    tap('dialog [data-act=close]')
+                    tap('[data-act=recap-day]')
+                    page.reload()
+                    tap('[data-act=enter]')
+                    assert page.locator('dialog.day-end[open]').is_visible()
+                tap('[data-act=advance]')
+            else:
+                tap('dialog [data-act=result]')
+        page.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
         named = page.locator('#poster').get_attribute('src')
-        assert named.startswith('data:image/jpeg;')
+        assert named.startswith('blob:')
+        assert page.evaluate('labels.slice(-4)')==['微信测试用户的 HR 终局','逆风撑伞人','压力再大，你也记得为人留余地。','扫码玩一局']
         tap('[data-act=share]')
-        path = f'https://game.test/cards/{hero}-7.jpg'
-        assert wait_card() == path
+        assert wait_card()==named
+        assert page.locator('.wx-tools button').all_text_contents()==['保存','转发']
+        assert page.locator('#modal-title').inner_text()=='分享我的 HR 终局'
         for w,h in [(320,568),(375,667),(430,932),(390,844)]:
             page.set_viewport_size({'width':w,'height':h})
             assert page.locator('#dialog').evaluate('d=>d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1'), (w,h)
-            assert page.locator('.wx-frame img').evaluate('''img=>{
-              const r=img.getBoundingClientRect()
-              return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===img
-            }''')
             if w in (320,390):
                 page.screenshot(path=qa/f'wechat-{hero}-{w}.png')
-            tap('[data-act=wx-zoom]')
-            assert page.locator('.wx-full img').is_visible()
-            assert page.locator('#dialog').evaluate('d=>d.scrollHeight<=d.clientHeight+1')
-            if w in (320,390):
-                page.screenshot(path=qa/f'wechat-full-{hero}-{w}.png')
-            tap('[data-act=wx-zoom]')
-        tap('[data-act=wx-name]')
-        assert wait_card() == named
-        tap('[data-act=wx-name]')
-        assert wait_card() == path
-        tap('[data-act=back-result]')
-        fail = True
-        page.reload()
-        tap('#cover [data-act=result]')
-        tap('[data-act=share]')
-        fallback = wait_card()
-        assert fallback.startswith('data:image/jpeg;') and fallback != named
-        tap('[data-act=wx-zoom]')
-        tap('[data-act=wx-zoom]')
+        tap('[data-act=wx-send]')
+        shared = page.evaluate('shared[0]')
+        assert shared[1]=='image/png' and shared[2]>10000 and shared[3]
+        if device=='iPhone':
+            tap('[data-act=wx-save]')
+            assert page.evaluate('shared[1]')==shared
+            assert '存储图像' in page.locator('.wx-tip').inner_text()
+        else:
+            with page.expect_download() as download:
+                tap('[data-act=wx-save]')
+            assert download.value.path().stat().st_size==shared[2]
+        page.evaluate("() => { navigator.share=async()=>{throw new DOMException('cancel','AbortError')} }")
+        tap('[data-act=wx-send]')
+        assert '已取消' in page.locator('.wx-tip').inner_text()
+        assert page.evaluate('copy.length')==0
+        page.evaluate('() => { navigator.canShare=()=>false }')
+        tap('[data-act=wx-send]')
+        page.wait_for_function('copy.length===1')
+        assert page.evaluate('copy[0]')==shared[2]
+        page.evaluate('navigator.clipboard.write=undefined')
+        tap('[data-act=wx-send]')
+        assert '逆风撑伞人' in page.evaluate('copy[1]')
+        page.evaluate('() => { navigator.clipboard.writeText=undefined; document.execCommand=()=>false }')
+        tap('[data-act=wx-send]')
+        assert '微信测试用户' in page.locator('.wx-tip textarea').input_value()
         tap('[data-act=back-result]')
         assert page.locator('.report h2').text_content()=='逆风撑伞人'
-        assert set(urls)=={'https://game.test/',path}, urls
+        assert set(urls)=={'https://game.test/'},urls
+        # A failed encoder can still use the static, anonymous fallback.
+        page.evaluate('() => { HTMLCanvasElement.prototype.toBlob=cb=>cb(null) }')
+        page.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
+        tap('[data-act=share]')
+        tap('[data-act=back-result]')
+        page.wait_for_function("document.querySelector('#poster')?.src.includes('/cards/')")
+        tap('[data-act=share]')
+        assert wait_card().endswith(f'/cards/{hero}-7.jpg')
         assert not errors, errors
-        print(device, 'OK', path, 'layout, name, full screen, offline fallback')
+        print(device,'OK: daily recap, name, native file, cancellation, clipboard and static fallback')
         page.close()
     browser.close()

@@ -45,8 +45,14 @@ with sync_playwright() as p:
             option=page.locator(f'.option[data-id="{choice}"]')
             label=option.locator('span').inner_text()
             option.click()
-            # No typing delay, extra dialog or confirmation after the last reply.
-            assert page.locator('dialog.result[open]').is_visible() == (i == 5)
+            assert page.locator('dialog.day-end[open]').is_visible() == (i % 2 == 1)
+            if i % 2:
+                assert page.locator('.day-stats b').count() == 3
+                assert '精力' in page.locator('.day-summary').inner_text()
+                assert page.locator('.day-news').count() == int(i<5)
+                snap(f'day-{i//2}')
+                if i == 5:
+                    click('.day-end [data-act=result]')
             assert page.locator('.sent').last.inner_text()==label
             assert page.locator('.changes').last.is_visible()
             if i==0:
@@ -74,7 +80,7 @@ with sync_playwright() as p:
         click('#dialog [data-act=close]')
         assert page.locator('.sent').last.inner_text()==label
         assert page.locator('.changes').last.is_visible()
-        assert page.locator('#composer [data-act=result]').is_visible()
+        assert page.locator('#composer [data-act=recap-day]').is_visible()
         click('[data-act=menu]')
         click('#dialog [data-act=home]')
         assert '打卡上班' in page.locator('.play-button').inner_text()

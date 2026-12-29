@@ -796,32 +796,50 @@ html[data-hero=male] .player-face.large i{background-size:407% 311%;background-p
 .next-day span{line-height:1.35}
 .next-day small{display:block;font-weight:500;font-size:13px}
 #composer>.next-day{gap:18px;padding:8px 10px}
-.report .verdict{display:block;margin-top:14px;font-size:18px;line-height:1.5}
-@media(max-width:720px){.report .verdict{font-size:15px;margin-top:9px}}
 
-/* The whole image remains a native long-press target in WeChat. */
+/* Keep the native actions directly under the personal card. */
 dialog.wx-share{width:95vw;max-width:480px;max-height:96vh;max-height:96dvh;padding:16px 14px 6px}
 .wx-share .modal-title{margin-bottom:14px}
 .wx-share h2{font-size:clamp(17px,5vw,21px)}
 .wx-card{text-align:center}
-.wx-frame{margin:auto;width:min(100%,max(180px,calc((96vh - 240px) / 1.4)));width:min(100%,max(180px,calc((96dvh - 240px) / 1.4)));aspect-ratio:5/7;display:grid;place-items:center;background:var(--cream);border-radius:9px}
-.wx-frame img{display:block;width:100%;height:auto;border-radius:inherit;-webkit-touch-callout:default}
-.wx-tip{margin:10px 0 12px;font-size:14px;line-height:1.5}
-.wx-capture{display:none}
+.wx-frame{margin:auto;width:min(100%,max(180px,calc((96vh - 256px) / 1.4)));width:min(100%,max(180px,calc((96dvh - 256px) / 1.4)));aspect-ratio:5/7;background:var(--cream)}
+.wx-frame #poster{border:0;border-radius:0}
+.wx-tip{margin:10px 0 12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.wx-tip textarea{font:inherit;width:100%;height:72px;margin-top:6px;border:1px solid;border-radius:6px;padding:4px}
 .wx-tools{display:flex;gap:12px}
-.wx-tools button{min-height:44px;font-size:15px;padding:4px}
+.wx-tools button{min-height:46px;font-size:16px;padding:4px}
 .wx-tools button:disabled{opacity:.55}
 .wx-card .details-link{margin:2px auto}
-dialog.wx-full{background:#111;color:white;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;padding:0;border:none;box-shadow:none;border-radius:0}
-.wx-full .modal-title,.wx-full .wx-tip,.wx-full .details-link,.wx-full [data-act=wx-name]{display:none}
-.wx-full .wx-capture{display:block;font-size:14px;color:#ddd}
-.wx-full .wx-card{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.wx-full .wx-frame{margin:0;border-radius:0;width:min(100%,calc((100vh - 100px) / 1.4));width:min(100%,calc((100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.4))}
-.wx-full .wx-tools button{background:transparent;box-shadow:none;border:1px solid #aaa;padding:6px 20px;font-size:14px}
-
 @media(max-height:640px) {
-  dialog.wx-share:not(.wx-full){padding:10px 10px 3px}
+  dialog.wx-share{padding:10px 10px 3px}
   .wx-share .modal-title{margin-bottom:8px}
   .wx-tip{margin:6px 0 9px}
-  .wx-share:not(.wx-full) .wx-frame{width:min(100%,max(160px,calc((96dvh - 211px) / 1.4)))}
+  .wx-frame{width:min(100%,max(160px,calc((96dvh - 226px) / 1.4)))}
+}
+
+/* End-of-day feedback and the next incoming message. */
+dialog.day-end{max-width:min(94vw,460px);padding:22px}
+.day-end .modal-title{margin-bottom:14px}
+.day-end h2{font-size:23px;background:linear-gradient(transparent 63%,var(--yellow) 63%);transform:rotate(-2deg)}
+.day-note,.day-news{display:flex;align-items:center;gap:12px}
+.day-note{align-items:flex-start}
+.day-note strong,.day-news span{display:block;font-size:14px;color:#645f6b}
+.day-note p{font-size:15px;line-height:1.5;margin-top:3px}
+.day-stats{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 12px;padding:11px 0;border:var(--border);border-radius:12px;background:var(--cream);text-align:center}
+.day-stats div+div{border-left:1px dashed #a19d93}
+.day-stats span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:650}
+.day-stats b{font:900 30px/1.2 var(--display)}
+.day-stats small{margin-left:5px;font-size:14px;font-weight:700;vertical-align:3px}
+.day-stats .gain{color:#007555}
+.day-stats .loss{color:#b53929}
+.day-summary{font-size:16px;line-height:1.65;margin:0 0 18px}
+.day-news{padding:13px 10px;background:#eee7ff;border-radius:12px;margin-bottom:16px}
+.day-news span{color:#574287}
+.day-news strong{display:block;margin-top:2px;font-size:16px}
+@media(max-width:365px),(max-height:650px){
+  dialog.day-end{padding:14px;max-height:96vh;max-height:96dvh}
+  .day-stats{margin:12px 0 10px}
+  .day-stats span{font-size:13px;gap:2px}
+  .day-summary,.day-news strong{font-size:15px}
+  .day-news,.day-summary{margin-bottom:12px}
 }

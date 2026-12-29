@@ -1,7 +1,7 @@
 // Portrait index matches the illustrator's 4 × 4 sheet.
 export const sheet = 'assets/team.webp'
 const rows = [
-  ['Jamie Lin','HRBP','人力资源部','每次谈完绩效，我都需要一杯冰美式。','#af92ff','冰美式到了吗？'],
+  ['Jamie Lin','HR','人力资源部','每次谈完绩效，我都需要一杯冰美式。','#af92ff','冰美式到了吗？'],
   ['Ethan Miller','CEO','总裁办','喜欢听坏消息，前提是别在最后一分钟。','#ffae39','今天管理会改到大会议室，别跑错了。'],
   ['Vivian Wu','CFO','财务部','每个数字背后都有个人。所以我会再算一次。','#f36b6a','预算表我更新了，黄色的格子先别填。'],
   ['Kevin Xu','研发主管','研发部','能用代码解决的事，我尽量不开会。','#55cbb1','工单系统恢复了，有报错直接截给我。'],

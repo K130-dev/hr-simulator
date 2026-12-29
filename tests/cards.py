@@ -65,7 +65,7 @@ with sync_playwright() as pw:
         copy=[]
         const g={...samples[p.id],hero}
         const card=await makePoster(g)
-        const expected=[p.name,'HR SIMULATOR',g.player]
+        const expected=[g.player+'的 HR 终局',p.name,p.quote]
         if(p.hidden)expected.unshift('隐藏画像')
         if(JSON.stringify(copy)!==JSON.stringify(expected))throw Error(JSON.stringify(copy))
         cards.push(card.url)

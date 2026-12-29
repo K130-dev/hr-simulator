@@ -39,9 +39,8 @@ function image(src) {
 
 // Export just the illustration and its label. All interpretation stays in the UI.
 export async function drawPoster(canvas,p,hero,name,wechat=false) {
-  const [sheet,mark,qr]=await Promise.all([
-    image(scenes[p.id>>1]),image('assets/mark.svg'),wechat && image('assets/play-qr.png'),
-    document.fonts?.load('900 50px Display')
+  const [sheet,qr]=await Promise.all([
+    image(scenes[p.id>>1]),wechat && image('assets/play-qr.png')
   ])
   const W=canvas.width=1080,H=canvas.height=1512
   const c=canvas.getContext('2d')
@@ -64,7 +63,7 @@ export async function drawPoster(canvas,p,hero,name,wechat=false) {
 
   // Only hidden profiles get a badge. Keep the artwork clear on all other cards.
   c.save()
-  c.translate(0,1066)
+  c.translate(0,1006)
   c.rotate(-.044)
   c.fillStyle=bg
   c.fillRect(-15,0,1140,540)
@@ -85,23 +84,21 @@ export async function drawPoster(canvas,p,hero,name,wechat=false) {
   }
   c.restore()
 
-  const titleSize=qr?132:p.name.length===4?178:169
-  const center=qr?386:540, width=qr?660:966
+  const center=qr?385:540, width=qr?660:960
+  const titleSize=qr?130:153
+  text((name || '你')+'的 HR 终局',center,1134,55,width,fg,'center')
   c.font='900 '+titleSize+'px '+font
   c.textAlign='center'
   c.strokeStyle=fg
   c.lineWidth=4
-  c.strokeText(p.name,center,1282,width)
-  text(p.name,center,1282,titleSize,width,fg,'center')
+  c.strokeText(p.name,center,1305,width)
+  text(p.name,center,1305,titleSize,width,fg,'center')
   c.fillStyle=fg
-  c.fillRect(60,1341,qr?650:960,5)
-  c.drawImage(mark,56,1382,83,76)
+  c.fillRect(60,1350,width,5)
+  text(p.quote,center,1442,50,width,fg,'center')
   if(qr) {
-    text(name || '长按识别，测测你的 HR 画像',155,1437,45,556)
-    c.drawImage(qr,746,1150,287,287)
-  } else {
-    text('HR SIMULATOR',155,1443,56,336,fg,'left','Display')
-    text(name,1018,1441,57,492,fg,'right')
+    c.drawImage(qr,746,1080,287,287)
+    text('扫码玩一局',890,1429,40,272,fg,'center')
   }
   c.strokeStyle=ink
   c.lineWidth=24
@@ -112,16 +109,14 @@ export async function makePoster(game,preview,wechat=false) {
   const {profile:p}=evaluate(game)
   const canvas=preview ?? document.createElement('canvas')
   await drawPoster(canvas,p,heroOf(game),playerName(game),wechat)
-  // WeChat's named card stays on the device. Keep the data URL small.
-  if(wechat) return {url:canvas.toDataURL('image/jpeg',.93)}
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(!blob)throw new Error('无法生成图片')
-  const url=await new Promise((resolve,reject)=>{
+  const url=wechat?URL.createObjectURL(blob):await new Promise((resolve,reject)=>{
     const reader=new FileReader()
     reader.onload=()=>resolve(reader.result)
     reader.onerror=reject
     reader.readAsDataURL(blob)
   })
   const filename='HR模拟器-'+p.name+'.png'
-  return {url,filename,file:typeof File==='function'?new File([blob],filename,{type:'image/png'}):null}
+  return {url,filename,blob,file:typeof File==='function'?new File([blob],filename,{type:'image/png'}):null}
 }

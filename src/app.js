@@ -1,9 +1,9 @@
 import { cleanName, escapeText, letters, nameLimit, nameScale, playerName } from './player.js'
 import { titleScreen, guide } from './cover.js'
-import { metrics, times, days, redLine, extraEffort, priorities, hints, profiles, coordinationCost, rounds, profileBadge, newGame, eventAt, decisions, evaluate, stats, changes, answer, advance, live } from './engine.js'
+import { metrics, times, days, redLine, extraEffort, priorities, hints, profiles, coordinationCost, rounds, profileBadge, newGame, eventAt, decisions, evaluate, stats, dayReport, changes, answer, advance, live } from './engine.js'
 import { team, portrait, sheet } from './team.js'
 import { icon } from './icons.js'
-import { drawPoster, makePoster, sceneCaptions, setHeroSheets, avatar, heroOf } from './poster.js'
+import { makePoster, sceneCaptions, setHeroSheets, avatar, heroOf } from './poster.js'
 
 const $ = q => document.querySelector(q)
 document.documentElement.style.setProperty('--sheet', 'url("' + new URL(sheet, document.baseURI).href + '")')
@@ -79,6 +79,7 @@ function openDesk() {
   $('#app').hidden=false
   // Earlier saves may have been left on a filler chat.
   switchTo(threads(game.contact).length ? game.contact : eventAt(game,live(game)[0]??lastIndex()).who)
+  if(!live(game).length)endDay()
 }
 
 function start(name,hero) {
@@ -323,12 +324,8 @@ function replies(stage=3) {
     const index=live(game)[0],sc=eventAt(game,index)
     html=`<button class="incoming" data-act="thread" data-id="${sc.who}">${portrait(sc.who)}
       <span class="snippet"><strong>${team[sc.who].name} <em>待回复</em></strong><span class="preview">${subject(sc)}</span></span>${icon('arrow')}</button>`
-  } else if(game.day<2) {
-    const next=eventAt(game,(game.day+1)*2)
-    html=`<button data-act="advance" class="primary next-day">${icon('calendar')}
-      <span>进入${days[game.day+1]}<small>「${next.follows}」有了新情况</small></span>${icon('arrow')}</button>`
   } else {
-    html=`<button data-act="result" class="primary">${icon('trophy',24)}回看本周画像</button>`
+    html=`<button data-act="recap-day" class="primary next-day">${icon('calendar')}查看${days[game.day]}小结${icon('next',18)}</button>`
   }
   $('#composer').className=i!==undefined&&stage===3&&!typing?'deciding':''
   $('#composer').innerHTML=html
@@ -380,12 +377,6 @@ function respond(choice) {
     store.archive[awardKey(profile.id,heroOf(game))]=JSON.parse(JSON.stringify(game))
   }
   save()
-  if(complete) {
-    // Keep the last exchange available behind the portrait, without a typing delay.
-    finish()
-    result(game)
-    return
-  }
   typing=slow()
   replies()
   messages()
@@ -395,6 +386,31 @@ function respond(choice) {
 function finish() {
   stopTimers()
   paint()
+  if(!live(game).length && !modal.open)endDay()
+}
+
+function endDay() {
+  const {after,delta,summary}=dayReport(game)
+  const today=days[game.day]
+  const i=lastIndex(), last=eventAt(game,i)
+  const nextIndex=(game.day+1)*2
+  const next=nextIndex<rounds?eventAt(game,nextIndex):null
+  const nextDay=days[game.day+1]
+  show(today+'收工啦',`
+    <div class="day-note">${portrait(last.who)}<div><strong>${team[last.who].first}</strong>
+      <p>${last.options[game.answers[i]].effect}</p></div></div>
+    <div class="day-stats">${metrics.map((label,k)=>`<div>
+      <span>${icon(symbols[k],17)}${label}</span>
+      <b>${after[k]}</b><small class="${delta[k]>0?'gain':delta[k]<0?'loss':''}">${delta[k]>0?'+':''}${delta[k]}</small>
+    </div>`).join('')}</div>
+    <p class="day-summary">${summary}</p>
+    ${next?`<div class="day-news">${portrait(next.who)}<div>
+      <span>${nextDay} ${times[nextIndex]} · ${team[next.who].name}</span>
+      <strong>「${next.follows || next.title}」有了新进展</strong>
+    </div></div>
+    <button data-act="advance" class="primary">查看${nextDay}的消息 ${icon('arrow')}</button>`:
+    `<button data-act="result" class="primary">${icon('trophy')}查看我的 HR 终局</button>`}
+    `, 'day-end')
 }
 
 function hidePanel() {
@@ -417,7 +433,7 @@ function bio(id) {
     ${id?action:journalLinks()}`, 'identity-modal')
 }
 function info() {
-  show('本周状态',`<div class="intro">${escapeText(playerName(game))}，你是上海办公室的 HRBP。周一、周三、周五，每天依次处理两条消息。周三和周五，先看看上一件事有了什么进展。</div>
+  show('本周状态',`<div class="intro">${escapeText(playerName(game))}，你是上海办公室的 HR。周一、周三、周五，每天依次处理两条消息。周三和周五，先看看上一件事有了什么进展。</div>
     ${metrics.map((s,i)=>`<div class="info-row">${icon(symbols[i],26)}<div><b>${s}　${stats(game)[i]}</b>
       <p>${['同事是否相信你会听取他们的意见。','管理层是否信任你推进业务的能力。',`协调双方最费精力。第 3 次起，每次共益会额外消耗 ${extraEffort.slice(2).join('、')} 点精力。`][i]}</p></div></div>`).join('')}
     <p class="intro">周五揭晓画像时，会先看精力是否耗尽，再看信任或认可是否低于 ${redLine} 分。故事与角色均属虚构。</p>
@@ -469,83 +485,123 @@ function result(target) {
   const owner=escapeText(playerName(target))
   const title=p.hidden?`${owner} 解锁了${profileBadge(p)}！`:`${owner} 的 HR 画像`
   show(title,`<div class="report${p.extreme?' severe':''}">
-    <div class="poster-slot"><canvas width="1080" height="1512" aria-hidden="true"></canvas><img id="poster" alt="${owner} 的 HR 画像 · ${p.name}，${sceneCaptions[p.id]}"></div>
+    <div class="poster-slot"><canvas width="1080" height="1512" aria-hidden="true"></canvas><img id="poster" alt="${owner} 的 HR 画像 · ${p.name}，${sceneCaptions[p.id]}。${p.quote}"></div>
     <div class="report-body"><div class="lean">${lean}</div><h2>${p.name}</h2>
-    <strong class="verdict">${p.quote}</strong><p>${p.note}</p>
+    <p>${p.note}</p>
     <button class="primary" data-act="share">${icon('share',19)}${wechat?'保存 / 转发':'保存分享卡'}</button>
     <button class="secondary" data-act="${game.sequence.length===6?'new':'close'}">${game.sequence.length===6?'再玩一局':cover.hidden?'继续本局':'返回封面'}</button></div></div>`, 'result')
   preparePoster()
+}
+function releasePoster(data) {
+  if(data?.url.startsWith('blob:'))URL.revokeObjectURL(data.url)
 }
 async function preparePoster() {
   const check=++token
   const preview=$('.poster-slot canvas')
   const img=$('#poster')
+  releasePoster(poster)
   poster=null
   try {
-    // Show the canvas until the encoded image is ready.
     const data=await makePoster(currentReport,preview,wechat)
-    if(check!==token || !img.isConnected)return
+    if(check!==token || !img.isConnected)return releasePoster(data)
     poster=data
     if(preview) img.onload=()=>preview.remove()
     img.src=poster.url
     if($('#download'))shareCard()
   } catch {
     preview?.remove()
-    img.alt=wechat?'请点「保存 / 转发」重试':'请点保存分享卡重试'
+    if(!img.isConnected)return
+    if(wechat && import.meta.env?.WECHAT_CARDS) {
+      const {profile}=evaluate(currentReport)
+      img.src=`cards/${heroOf(currentReport)}-${profile.id}.jpg`
+      poster={url:img.src,filename:'HR模拟器-'+profile.name+'.jpg'}
+      if($('#download'))shareCard()
+    } else img.alt='生成失败，请返回画像重试'
   }
 }
-// WeChat can use its own long-press menu on an ordinary HTTPS image.
-// Only fixed, anonymous card paths go over the network.
-async function wechatCard(named=false) {
-  const report=currentReport
-  const {profile}=evaluate(report)
-  const hero=heroOf(report)
-  show('长按插画，保存或转发',`
-    <div class="wx-card">
-      <div class="wx-frame" aria-live="polite">正在准备分享卡…</div>
-      <p class="wx-tip">选「保存图片」存相册，或选「发送给朋友」</p>
-      <p class="wx-capture">用手机截屏即可保存</p>
+function wechatCard() {
+  const {profile}=evaluate(currentReport)
+  show('分享我的 HR 终局',`
+    <div class="wx-card" id="download">
+      <div class="wx-frame"><img id="poster" alt="${profile.name} · ${profile.quote}" ${poster?`src="${poster.url}"`:''}></div>
+      <p class="wx-tip" role="status">${!poster?'正在准备分享卡…':poster.blob?'朋友识别卡片上的二维码，就能来玩。':'署名卡生成失败，已切换到无署名卡。'}</p>
       <div class="wx-tools">
-        <button class="secondary" data-act="wx-name" aria-pressed="${named}">${icon('profile',18)}${named?'隐藏昵称':'显示昵称'}</button>
-        <button class="primary" data-act="wx-zoom" disabled>全屏看图</button>
+        <button class="secondary" data-act="wx-save" ${poster?'':'disabled'}>${icon('save',19)}保存</button>
+        <button class="primary" data-act="wx-send" ${poster?'':'disabled'}>${icon('share',19)}转发</button>
       </div>
       <button class="details-link" data-act="back-result">返回画像</button>
     </div>`,'wx-share')
-  const frame=modal.querySelector('.wx-frame')
-  const image=new Image()
-  image.alt=profile.name+' · '+sceneCaptions[profile.id]
+  if(!poster)preparePoster()
+}
+
+function canShareImage(card) {
   try {
-    const hosted=!named && import.meta.env?.WECHAT_CARDS
-    const loaded=hosted && await new Promise(resolve=>{
-      const timer=setTimeout(()=>resolve(false),6000)
-      image.onload=()=>{clearTimeout(timer);resolve(true)}
-      image.onerror=()=>{clearTimeout(timer);resolve(false)}
-      image.src=new URL(`cards/${hero}-${profile.id}.jpg`,document.baseURI).href
-    })
-    if(!frame.isConnected)return
-    if(!loaded) {
-      // Render locally on network failure without revealing the player's name.
-      if(named && poster) image.src=poster.url
-      else {
-        const canvas=document.createElement('canvas')
-        await drawPoster(canvas,profile,hero,named?playerName(report):'',true)
-        image.src=canvas.toDataURL('image/jpeg',.93)
+    return !!(card?.file && navigator.share && (!navigator.canShare || navigator.canShare({files:[card.file]})))
+  } catch {return false}
+}
+
+// Invoke the native sheet directly during the tap, before user activation expires.
+async function sendCard(saveImage) {
+  const card=poster, tip=$('.wx-tip')
+  if(!card || !tip)return
+  const apple=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)
+  if(canShareImage(card) && (!saveImage || apple)) {
+    tip.textContent=saveImage?'在系统菜单里选择「存储图像」。':'在系统菜单里选择微信和收件人。'
+    try {
+      await navigator.share({files:[card.file]})
+      return
+    } catch(error) {
+      if(error.name==='AbortError') {
+        tip.textContent=saveImage?'已取消保存。':'已取消转发。'
+        return
       }
-      await image.decode()
-      if(!frame.isConnected)return
-      modal.querySelector('.wx-tip').textContent='长按没反应？点「全屏看图」后用手机截屏。'
+      if(!tip.isConnected)return
     }
-    frame.replaceChildren(image)
-    modal.querySelector('[data-act=wx-zoom]').disabled=false
+  }
+  if(saveImage) {
+    const link=document.createElement('a')
+    link.href=card.url
+    link.download=card.filename
+    tip.after(link)
+    link.click()
+    link.remove()
+    tip.textContent='请查看相册或「下载」。若微信拦截了下载，可直接截屏保存。'
+    return
+  }
+  // Some WeChat webviews support image paste but do not expose Web Share.
+  if(card.blob && window.ClipboardItem && navigator.clipboard?.write) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png':card.blob})])
+      tip.textContent='图片已复制，去微信聊天框粘贴发送。'
+      return
+    } catch {if(!tip.isConnected)return}
+  }
+  const {profile}=evaluate(currentReport)
+  const intro=card.blob?playerName(currentReport)+'的 HR 终局':'我的 HR 终局'
+  const text=`${intro} · ${profile.name}\n${profile.quote}\n来测测你的 HR 终局 https://hr-simulator-play.xhpakashi.chatgpt.site`
+  try {
+    await navigator.clipboard.writeText(text)
+    tip.textContent='微信不支持直接发图，已复制终局文字和试玩链接，可粘贴发送。'
   } catch {
-    if(!frame.isConnected)return
-    frame.innerHTML='<button class="secondary" data-act="wx-retry">图片加载失败，点此重试</button>'
-    modal.querySelector('.wx-tip').textContent='也可以返回画像，直接截屏。'
+    if(!tip.isConnected)return
+    tip.textContent='微信限制了直接转发。可截图发给朋友，或复制下方文字。'
+    const field=document.createElement('textarea')
+    field.readOnly=true
+    field.value=text
+    field.setAttribute('aria-label','终局文字和试玩链接')
+    tip.append(field)
+    field.select()
+    // Older webviews may only expose the legacy user-initiated copy action.
+    try {
+      if(document.execCommand('copy'))tip.textContent='已复制终局文字和试玩链接，可粘贴到微信发送。'
+    } catch { /* Leave the selected text available for manual copy. */ }
   }
 }
+
 function shareCard() {
   if(wechat)return wechatCard()
-  const canShare=poster?.file && navigator.share && navigator.canShare?.({files:[poster.file]})
+  const canShare=canShareImage(poster)
   show('保存分享卡',`<div class="share" id="download">${poster?`
     <img id="poster" alt="分享卡" src="${poster.url}">
     <p>长按图片保存到相册，即可分享到朋友圈。</p>
@@ -611,6 +667,7 @@ document.addEventListener('click',async e=>{
       break
     case 'inbox':document.body.classList.add('show-inbox');break
     case 'hideInbox':hidePanel();break
+    case 'recap-day':endDay();break
     case 'advance':if(advance(game))switchTo(game.contact);break
     case 'settings':settings();break
     case 'menu':show('工作台',`${progress()}${journalLinks()}
@@ -637,14 +694,8 @@ document.addEventListener('click',async e=>{
     case 'archive':result(store.archive[awardKey(id,b.dataset.hero)]);break
     case 'back-result':result(currentReport);break
     case 'share':shareCard();break
-    case 'wx-name':wechatCard(b.getAttribute('aria-pressed')!=='true');break
-    case 'wx-retry':wechatCard(modal.querySelector('[data-act=wx-name]').getAttribute('aria-pressed')==='true');break
-    case 'wx-zoom':{
-      const full=modal.classList.toggle('wx-full')
-      b.textContent=full?'退出全屏':'全屏看图'
-      modal.scrollTop=0
-      break
-    }
+    case 'wx-save':await sendCard(true);break
+    case 'wx-send':await sendCard(false);break
     case 'native':try{await navigator.share({files:[poster.file]})}catch(error){if(error.name!=='AbortError')toast('请长按图片保存')};break
     case 'restart':show('重新开始？','<p class="intro">重新打卡后将开始新的一局，已解锁的画像会保留。</p><button class="primary" data-act="new">返回封面打卡</button><button class="secondary" data-act="close">取消</button>');break
     case 'new':home(true);break

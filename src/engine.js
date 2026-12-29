@@ -188,11 +188,32 @@ export function changes(game,index) {
   return [trust+(choice===1?weight:0), approval+(choice===0?weight:0), energy-strain-weight-coordinationCost(game,index)]
 }
 
-export function stats(game) {
-  return orderOf(game).reduce((values,index)=>{
+export function stats(game,order=orderOf(game)) {
+  return order.reduce((values,index)=>{
     const delta=changes(game,index)
     return values.map((v,k)=>Math.max(0,Math.min(100,v+delta[k])))
   },start)
+}
+
+// Compare actual scores at the two day boundaries. Raw deltas may hit 0 or 100.
+export function dayReport(game) {
+  const order=orderOf(game)
+  const before=stats(game,order.slice(0,game.day*2))
+  const after=stats(game)
+  const delta=after.map((value,i)=>value-before[i])
+  const [trust,approval,energy]=delta
+  let outcome
+  if(trust>0 && approval>0) outcome='员工更信任你了，高层也更认可你的判断。'
+  else if(trust<0 && approval<0) outcome='两边都还有顾虑，员工信任和高层认可都下降了。'
+  else if(trust>0) outcome='你赢得了更多员工的信任，'+(approval<0?'但高层对你的决定有些保留。':'高层的态度没变。')
+  else if(approval>0) outcome='高层更认可你的决定了，'+(trust<0?'但员工对你的信任少了几分。':'员工信任保持不变。')
+  else if(trust<0) outcome='高层的态度没变，员工的信任却少了几分。'
+  else if(approval<0) outcome='员工信任保持不变，高层认可有所下降。'
+  else outcome='员工信任和高层认可都没有变化。'
+  const effort=after[2]===0?'你的精力已经耗尽，今晚好好休息吧。':
+    after[2]<=25?`精力只剩 ${after[2]} 点，记得给自己留点时间。`:
+    `处理完这两件事，你消耗了 ${-energy} 点精力。`
+  return {before,after,delta,summary:outcome+effort}
 }
 
 export function answer(game,index,choice) {

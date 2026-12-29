@@ -129,7 +129,7 @@ with sync_playwright() as pw:
     original=p.locator('.option span').first.inner_text()
     p.keyboard.press('a')
     assert not p.locator('.todo').count() and p.locator('.inbox-done').count()==1
-    assert '「十二个岗位」有了新情况' in p.locator('.next-day').inner_text()
+    assert '「十二个岗位」有了新进展' in p.locator('.day-news').inner_text()
     tap('[data-act=advance]')
     assert 'George' in p.locator('.identity').inner_text()
     assert original in p.locator('#context').inner_text()
@@ -158,7 +158,7 @@ with sync_playwright() as pw:
     assert p.locator('#context .linked').count()==0
     second=p.locator('.option[data-id="1"] span').inner_text()
     tap('.option[data-id="1"]')
-    assert '「AI 接手夜班」有了新情况' in p.locator('.next-day').inner_text()
+    assert '「AI 接手夜班」有了新进展' in p.locator('.day-news').inner_text()
     tap('[data-act=advance]')
     assert '周三' in p.locator('#context').inner_text() and second in p.locator('#context').inner_text()
     assert 'Kevin' in p.locator('.identity').inner_text()

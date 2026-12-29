@@ -4,7 +4,7 @@ import { arcs, singles } from '../src/stories.js'
 import { team } from '../src/team.js'
 import {
   advance, answer, decisions, evaluate, eventAt, coordinationCost,
-  live, newGame, profiles, stats
+  live, newGame, profiles, stats, dayReport
 } from '../src/engine.js'
 
 test('All 44 exchanges have three unique replies with feedback and real contacts',()=>{
@@ -187,4 +187,24 @@ test('Coordination fatigue follows the real click order. It never rewrites a pas
   assert.deepEqual(g.sequence.map(i=>coordinationCost(g,i)),[0,0,4,10,16,22])
   assert.equal(stats(g)[2],0)
   assert.equal(evaluate(g).profile.name,'最后关灯人')
+})
+
+test('Daily recap matches actual changes after caps and coordination costs',()=>{
+  for(let route=0;route<729;route++){
+    const choices=Array.from(route.toString(3).padStart(6,'0'),Number)
+    const g=newGame([],()=>.993)
+    for(let day=0;day<3;day++){
+      const before=stats(g)
+      for(const index of [day*2,day*2+1]){
+        g.contact=eventAt(g,index).who
+        assert.ok(answer(g,index,choices[index]))
+      }
+      const report=dayReport(g)
+      const after=stats(g)
+      assert.deepEqual(report.before,before)
+      assert.deepEqual(report.delta,after.map((v,k)=>v-before[k]))
+      assert.equal(report.summary.includes('耗尽'),after[2]===0)
+      if(day<2) assert.ok(advance(g))
+    }
+  }
 })

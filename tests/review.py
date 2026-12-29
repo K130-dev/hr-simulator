@@ -42,6 +42,7 @@ with sync_playwright() as pw:
             p.locator('.option[data-id="2"]').click()
             if i>1:assert f'含 {[4,10,16,22][i-2]} 点' in p.locator('.workload').last.inner_text()
             if i<5: p.locator('.incoming' if i%2==0 else '[data-act=advance]').click()
+        p.locator('.day-end [data-act=result]').click()
         p.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
         assert p.locator('.report h2').text_content()=='最后关灯人'
         p.locator('#dialog [data-act=new]').click()
