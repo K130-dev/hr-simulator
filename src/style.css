@@ -786,6 +786,14 @@ dialog.wx-share{width:95vw;max-width:480px;max-height:96vh;max-height:96dvh;padd
   .wx-frame{width:min(100%,max(160px,calc((96dvh - 226px) / 1.4)))}
 }
 
+.wx-action .wx-tip{font-weight:700;background:#f1eaff;border-radius:8px;padding:7px 5px;margin:8px 0 4px}
+.wx-action .wx-help,.wx-help button{font-size:13px;color:#615968;line-height:2}
+.wx-help button{text-decoration:underline;text-underline-offset:3px}
+.wx-action .wx-frame{width:min(100%,max(150px,calc((96dvh - 238px) / 1.4)))}
+@media(max-height:640px) {
+  .wx-action .wx-frame{width:min(100%,max(150px,calc((96dvh - 212px) / 1.4)))}
+}
+
 /* End-of-day feedback and the next incoming message. */
 dialog.day-end{max-width:min(94vw,460px);padding:22px}
 .day-end .modal-title{margin-bottom:14px}

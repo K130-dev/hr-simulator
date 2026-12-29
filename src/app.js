@@ -10,6 +10,8 @@ document.documentElement.style.setProperty('--sheet', 'url("' + new URL(sheet, d
 setHeroSheets()
 const modal = $('#dialog')
 const wechat=/MicroMessenger/i.test(navigator.userAgent)
+const appleWechat=wechat && (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1))
 const key='orbit.hr.chat.v2'
 const symbols=['heart','approval','energy']
 const audio=new Audio()
@@ -519,7 +521,8 @@ async function preparePoster() {
   releasePoster(poster)
   poster=null
   try {
-    const data=await makePoster(currentReport,preview,wechat)
+    // Keep the PNG directly on the image for the iOS long-press menu.
+    const data=await makePoster(currentReport,preview,wechat,!wechat || appleWechat)
     if(check!==token || !img.isConnected)return releasePoster(data)
     poster=data
     if(preview) img.onload=()=>preview.remove()
@@ -540,7 +543,7 @@ function wechatCard() {
   const {profile}=evaluate(currentReport)
   show('分享我的 HR 终局',`
     <div class="wx-card" id="download">
-      <div class="wx-frame"><img id="poster" alt="${profile.name} · ${profile.quote}" ${poster?`src="${poster.url}"`:''}></div>
+      <div class="wx-frame"><img id="poster" alt="${profile.name} · ${profile.quote}"></div>
       <p class="wx-tip" role="status">${!poster?'正在准备分享卡…':poster.blob?'朋友识别卡片上的二维码，就能来玩。':'署名卡生成失败，已切换到无署名卡。'}</p>
       <div class="wx-tools">
         <button class="secondary" data-act="wx-save" ${poster?'':'disabled'}>${icon('save',19)}保存</button>
@@ -548,7 +551,8 @@ function wechatCard() {
       </div>
       <button class="details-link" data-act="back-result">返回画像</button>
     </div>`,'wx-share')
-  if(!poster)preparePoster()
+  if(poster)$('#poster').src=poster.url
+  else preparePoster()
 }
 
 function canShareImage(card) {
@@ -557,20 +561,36 @@ function canShareImage(card) {
   } catch {return false}
 }
 
-// Invoke the native sheet directly during the tap, before user activation expires.
+// iOS WeChat exposes the same system share sheet for both actions and
+// cannot confirm delivery. Keep the image visible until the player finishes.
+function appleCardAction(saveImage) {
+  modal.classList.add('wx-action')
+  $('#modal-title').textContent=saveImage?'保存到相册':'转发给朋友'
+  const tip=$('.wx-tip')
+  tip.textContent=saveImage?'长按上方卡片，选择「保存图片」。':'长按上方卡片，选择「发送给朋友」。'
+  $('.wx-tools').remove()
+  $('.wx-card .details-link').remove()
+  tip.insertAdjacentHTML('afterend',`
+    <div class="wx-help">${saveImage?'没有保存选项？可直接截屏。':'<button data-act="wx-text">复制终局文字和链接</button>'}</div>
+    <button class="details-link" data-act="wx-back">返回分享页</button>`)
+  modal.scrollTop=0
+}
+
+// Start clipboard or system actions in the original tap, while it is active.
 async function sendCard(saveImage) {
   const card=poster, tip=$('.wx-tip')
   if(!card || !tip)return
-  const apple=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)
-  if(canShareImage(card) && (!saveImage || apple)) {
-    tip.textContent=saveImage?'在系统菜单里选择「存储图像」。':'在系统菜单里选择微信和收件人。'
+  if(appleWechat) {
+    appleCardAction(saveImage)
+    if(saveImage)return
+  } else if(!saveImage && canShareImage(card)) {
+    tip.textContent='在系统菜单里选择微信和收件人。'
     try {
       await navigator.share({files:[card.file]})
       return
     } catch(error) {
       if(error.name==='AbortError') {
-        tip.textContent=saveImage?'已取消保存。':'已取消转发。'
+        tip.textContent='已取消转发。'
         return
       }
       if(!tip.isConnected)return
@@ -590,19 +610,26 @@ async function sendCard(saveImage) {
   if(card.blob && window.ClipboardItem && navigator.clipboard?.write) {
     try {
       await navigator.clipboard.write([new ClipboardItem({'image/png':card.blob})])
-      tip.textContent='图片已复制，去微信聊天框粘贴发送。'
+      if(!tip.isConnected || poster!==card)return
+      tip.textContent='图片已复制，请到微信聊天框粘贴并发送。'
       return
     } catch {if(!tip.isConnected)return}
   }
+  if(!appleWechat)await copyResultText()
+}
+
+async function copyResultText() {
+  const card=poster, tip=$('.wx-tip')
+  if(!card || !tip)return
   const {profile}=evaluate(currentReport)
   const intro=card.blob?playerName(currentReport)+'的 HR 终局':'我的 HR 终局'
   const text=`${intro} · ${profile.name}\n${profile.quote}\n《人事之间》测测你的 HR 人格 https://hr-simulator-play.xhpakashi.chatgpt.site`
   try {
     await navigator.clipboard.writeText(text)
-    tip.textContent='微信不支持直接发图，已复制终局文字和试玩链接，可粘贴发送。'
+    tip.textContent='已复制终局文字和试玩链接，请粘贴到微信发送。'
   } catch {
     if(!tip.isConnected)return
-    tip.textContent='微信限制了直接转发。可截图发给朋友，或复制下方文字。'
+    tip.textContent='请手动复制下方文字，粘贴到微信发送。'
     const field=document.createElement('textarea')
     field.readOnly=true
     field.value=text
@@ -713,6 +740,8 @@ document.addEventListener('click',async e=>{
     case 'archive':result(store.archive[awardKey(id,b.dataset.hero)]);break
     case 'back-result':result(currentReport);break
     case 'share':shareCard();break
+    case 'wx-back':wechatCard();break
+    case 'wx-text':await copyResultText();break
     case 'wx-save':await sendCard(true);break
     case 'wx-send':await sendCard(false);break
     case 'native':try{await navigator.share({files:[poster.file]})}catch(error){if(error.name!=='AbortError')toast('请长按图片保存')};break

@@ -87,7 +87,7 @@ with sync_playwright() as pw:
                 tap('dialog [data-act=result]')
         page.wait_for_function("document.querySelector('#poster')?.naturalHeight===1512")
         named = page.locator('#poster').get_attribute('src')
-        assert named.startswith('blob:')
+        assert named.startswith('data:image/png;base64,' if device=='iPhone' else 'blob:')
         assert page.evaluate('labels.slice(-4)')==['微信测试用户的 HR 终局','逆风撑伞人','压力再大，你也记得为人留余地。','扫码玩一局']
         tap('[data-act=share]')
         assert wait_card()==named
@@ -98,31 +98,47 @@ with sync_playwright() as pw:
             assert page.locator('#dialog').evaluate('d=>d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1'), (w,h)
             if w in (320,390):
                 page.screenshot(path=qa/f'wechat-{hero}-{w}.png')
-        tap('[data-act=wx-send]')
-        shared = page.evaluate('shared[0]')
-        assert shared[1]=='image/png' and shared[2]>10000 and shared[3]
         if device=='iPhone':
-            tap('[data-act=wx-save]')
-            assert page.evaluate('shared[1]')==shared
-            assert '存储图像' in page.locator('.wx-tip').inner_text()
+            for w,h in [(320,568),(390,844)]:
+                page.set_viewport_size({'width':w,'height':h})
+                tap('[data-act=wx-save]')
+                assert wait_card()==named
+                assert '保存图片' in page.locator('.wx-tip').inner_text()
+                assert page.evaluate('shared.length+copy.length')==0
+                assert page.locator('#dialog').evaluate('d=>d.scrollHeight<=d.clientHeight+1')
+                tap('[data-act=wx-back]')
+            tap('[data-act=wx-send]')
+            page.wait_for_function('copy.length===1')
+            assert page.evaluate('copy[0]')==page.evaluate("atob(document.querySelector('#poster').src.split(',')[1]).length")
+            assert '粘贴并发送' in page.locator('.wx-tip').inner_text()
+            tap('[data-act=wx-back]')
+            page.evaluate("() => { navigator.clipboard.write=async()=>{throw new DOMException('blocked','NotAllowedError')} }")
+            tap('[data-act=wx-send]')
+            assert '发送给朋友' in page.locator('.wx-tip').inner_text()
+            assert page.evaluate('shared.length')==0 and page.evaluate('copy.length')==1
+            tap('[data-act=wx-text]')
         else:
+            tap('[data-act=wx-send]')
+            shared = page.evaluate('shared[0]')
+            assert shared[1]=='image/png' and shared[2]>10000 and shared[3]
             with page.expect_download() as download:
                 tap('[data-act=wx-save]')
             assert download.value.path().stat().st_size==shared[2]
-        page.evaluate("() => { navigator.share=async()=>{throw new DOMException('cancel','AbortError')} }")
-        tap('[data-act=wx-send]')
-        assert '已取消' in page.locator('.wx-tip').inner_text()
-        assert page.evaluate('copy.length')==0
-        page.evaluate('() => { navigator.canShare=()=>false }')
-        tap('[data-act=wx-send]')
-        page.wait_for_function('copy.length===1')
-        assert page.evaluate('copy[0]')==shared[2]
-        page.evaluate('navigator.clipboard.write=undefined')
-        tap('[data-act=wx-send]')
+            page.evaluate("() => { navigator.share=async()=>{throw new DOMException('cancel','AbortError')} }")
+            tap('[data-act=wx-send]')
+            assert '已取消' in page.locator('.wx-tip').inner_text()
+            assert page.evaluate('copy.length')==0
+            page.evaluate('() => { navigator.canShare=()=>false }')
+            tap('[data-act=wx-send]')
+            page.wait_for_function('copy.length===1')
+            assert page.evaluate('copy[0]')==shared[2]
+            page.evaluate('navigator.clipboard.write=undefined')
+            tap('[data-act=wx-send]')
         assert '逆风撑伞人' in page.evaluate('copy[1]')
         page.evaluate('() => { navigator.clipboard.writeText=undefined; document.execCommand=()=>false }')
-        tap('[data-act=wx-send]')
+        tap('[data-act=wx-text]' if device=='iPhone' else '[data-act=wx-send]')
         assert '微信测试用户' in page.locator('.wx-tip textarea').input_value()
+        if device=='iPhone':tap('[data-act=wx-back]')
         tap('[data-act=back-result]')
         assert page.locator('.report h2').text_content()=='逆风撑伞人'
         assert set(urls)=={'https://game.test/'},urls

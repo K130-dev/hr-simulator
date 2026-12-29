@@ -105,13 +105,13 @@ export async function drawPoster(canvas,p,hero,name,wechat=false) {
   c.strokeRect(0,0,W,H)
 }
 
-export async function makePoster(game,preview,wechat=false) {
+export async function makePoster(game,preview,wechat=false,inline=!wechat) {
   const {profile:p}=evaluate(game)
   const canvas=preview ?? document.createElement('canvas')
   await drawPoster(canvas,p,heroOf(game),playerName(game),wechat)
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
   if(!blob)throw new Error('无法生成图片')
-  const url=wechat?URL.createObjectURL(blob):await new Promise((resolve,reject)=>{
+  const url=!inline?URL.createObjectURL(blob):await new Promise((resolve,reject)=>{
     const reader=new FileReader()
     reader.onload=()=>resolve(reader.result)
     reader.onerror=reject
