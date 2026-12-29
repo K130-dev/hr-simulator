@@ -38,13 +38,9 @@ export function titleScreen(game, unlocked, sound, switching) {
       <button data-act="audio" aria-label="${sound?'关闭音乐':'开启音乐'}" aria-pressed="${sound}">${icon(sound?'speaker':'mute',21)}</button>
     </nav>
     <div class="splash">
-      <div class="mast">
-        <h1 id="game-title" aria-label="HR 模拟器">
-          <span class="hr-word">HR</span><span>模拟器</span>
-          <img src="assets/mark.svg" alt="">
-        </h1>
-        <p>这一周，你会怎么回？</p>
-      </div>
+      <h1 id="game-title">
+        <img src="assets/renshi.webp" width="2022" height="778" alt="人事之间 · HR 人格图鉴">
+      </h1>
       <div class="cast-scene" aria-hidden="true">
         <div class="hand">
           ${cast(1)}${cast(8)}${cast(0,resume?playerName(game):'YOU')}

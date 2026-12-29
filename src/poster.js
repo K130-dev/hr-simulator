@@ -117,6 +117,6 @@ export async function makePoster(game,preview,wechat=false) {
     reader.onerror=reject
     reader.readAsDataURL(blob)
   })
-  const filename='HR模拟器-'+p.name+'.png'
+  const filename='人事之间-'+p.name+'.png'
   return {url,filename,blob,file:typeof File==='function'?new File([blob],filename,{type:'image/png'}):null}
 }

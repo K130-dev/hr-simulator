@@ -34,6 +34,8 @@ with sync_playwright() as pw:
         print('cover',w,h,dims,flush=True)
         assert dims[1]<=w and dims[2]<=h and dims[4]>=0, (w,h,dims)
         if w in (1440,390,320,844,768): snap(f'cover-{w}')
+    assert p.title() == '人事之间 · HR 人格图鉴'
+    assert p.locator('#game-title img').evaluate('img => img.alt === document.title && img.naturalWidth > 0')
     assert not p.locator('#app').is_visible()
     assert not p.evaluate("localStorage.getItem('orbit.hr.chat.v2')")
     tap('#cover [data-act=guide]')

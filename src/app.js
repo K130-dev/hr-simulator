@@ -136,7 +136,7 @@ cover.addEventListener('submit',e=>{
 
 function statusbar() {
   const levels=stats(game)
-  $('#bar').innerHTML=`<div class="brand"><img src="assets/mark.svg" alt="">HR SIMULATOR</div>
+  $('#bar').innerHTML=`<div class="brand"><img src="assets/mark.svg" alt="">人事之间</div>
     <button class="meters" data-act="status" aria-label="查看本局状态">
     ${levels.map((n,i)=>`<span class="stat ${symbols[i]}${(i===2?n<=25:n<redLine)?' depleted':''}">${icon(symbols[i],26)}<span class="statbody">
         <span class="metric">${metrics[i]} <b>${n}</b></span>
@@ -531,7 +531,7 @@ async function preparePoster() {
     if(wechat && import.meta.env?.WECHAT_CARDS) {
       const {profile}=evaluate(currentReport)
       img.src=`cards/${heroOf(currentReport)}-${profile.id}.jpg`
-      poster={url:img.src,filename:'HR模拟器-'+profile.name+'.jpg'}
+      poster={url:img.src,filename:'人事之间-'+profile.name+'.jpg'}
       if($('#download'))shareCard()
     } else img.alt='生成失败，请返回画像重试'
   }
@@ -596,7 +596,7 @@ async function sendCard(saveImage) {
   }
   const {profile}=evaluate(currentReport)
   const intro=card.blob?playerName(currentReport)+'的 HR 终局':'我的 HR 终局'
-  const text=`${intro} · ${profile.name}\n${profile.quote}\n来测测你的 HR 终局 https://hr-simulator-play.xhpakashi.chatgpt.site`
+  const text=`${intro} · ${profile.name}\n${profile.quote}\n《人事之间》测测你的 HR 人格 https://hr-simulator-play.xhpakashi.chatgpt.site`
   try {
     await navigator.clipboard.writeText(text)
     tip.textContent='微信不支持直接发图，已复制终局文字和试玩链接，可粘贴发送。'
