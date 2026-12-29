@@ -18,11 +18,11 @@
 - `python tests/cards.py` 在开发服务运行时检查 24 张卡片的画像、文案、PNG 尺寸和旧图鉴。
 - `node scripts/audit.js` 枚举 5,311 组有效首局搭配和各自的 729 种选择，打印画像分布并逐组检查比例。生成评审页时也会执行这项检查。
 
-## 微信在线分享
+## 微信在线分享与完局统计
 
-在已有 Python Playwright、Chromium 和中文字体的环境中运行 `npm run build:wechat`，再运行 `python tests/wechat.py`。将 `dist/index.html` 和 `dist/cards/` 一同部署到 [在线试玩站](https://hr-simulator-play.xhpakashi.chatgpt.site/)。若更换域名，请重新生成指向新地址的 `assets/play-qr.png`（287 × 287，含白边），重建后扫码核对。`npm run build` 仍生成独立运行的单文件版本。
+[线上归档](../sites/)包含已发布的游戏页面、24 张备用卡片、统计服务、数据库迁移、测试和独立评审站。手机微信直接在结局卡上长按，图片生成失败时会回退到无署名的 JPEG。保存和发送由微信菜单处理，网页无法确认操作结果。
 
-带昵称、终局解读和二维码的 PNG 在本机生成。编码失败时才请求不含昵称的同款 JPEG。iOS 微信使用内嵌 PNG 和长按保存指引，转发时复制图片，由玩家在聊天框粘贴和确认发送。图片复制被拒绝时提供长按发送提示和单独的文字复制入口。安卓微信使用文件下载和系统分享，分享不可用时再尝试复制图片或文字链接。网页无法确认微信消息送达。模拟测试覆盖收工小结、分享文件、用户取消、剪贴板和静态图片回退。上线后还需用 iOS 和安卓微信真机分别验证保存位置、转发和二维码识别。
+根目录的 `npm run build:wechat` 和 `python tests/wechat.py` 对应早期静态版本，保留用于复现旧版。恢复当前线上游戏请在 `sites/hr-simulator-play/` 运行 `npm run build`，并按[发布包说明](../sites/hr-simulator-play/README.md#发布包)保留统计服务和数据库迁移。更换域名时还需更新游戏里的分享地址、二维码和备用卡片。
 
 ## 更新下载包
 

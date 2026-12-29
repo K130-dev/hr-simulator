@@ -10,6 +10,8 @@
   <a href="https://github.com/K130-dev/hr-simulator/blob/main/downloads/HR-Chat-Windows.zip?raw=true"><img src="docs/readme/windows.svg" width="38%" alt="下载 Windows 手机扫码包"></a>
 </p>
 
+**[在线试玩](https://hr-simulator-play.xhpakashi.chatgpt.site/)** · [查看线上版本归档和统计说明](sites/)
+
 **电脑上玩**，下载离线版，用浏览器打开就能打卡。**手机上玩**，按电脑系统下载扫码包。 [查看全部下载](downloads/)
 
 <details>
@@ -45,7 +47,8 @@
 - **手机操作**　点聊天标题左侧的返回键查看消息列表，点头像查看同事档案，点右上角的省略号查看周进度、决策和画像图鉴。
 - **回顾**　周三和周五的第一条消息会接着上次的事聊。收工小结会预告后续进展。打开聊天菜单里的「决策记录」，可以回看你的原话和同事的反馈。
 - **续玩**　中途退出后，在同一个浏览器打开游戏，点「继续本局」。进度、常用联系人和两位主角的画像保存在本机，游戏不会上传选择。禁用浏览器存储时，关闭页面后记录可能丢失。
-- **分享**　两位主角共有 24 幅插画。可保存 1080 × 1512 的 PNG 分享卡，只有隐藏画像带特殊标识。卡片包含昵称、终局称号和一句解读。微信内点「保存 / 转发」，再选「保存」或「转发」。在 iPhone 微信里，长按卡片选择「保存图片」。转发时请将复制的图片粘贴到聊天框并确认发送。微信限制图片复制时，可长按发给朋友，或另选复制文字和试玩链接。
+- **分享**　两位主角共有 24 张画像。手机微信打开在线版后，在结局或图鉴里直接长按图片，选择「发送给朋友」或「保存图片」。其他浏览器可用卡片下方的下载或转发按钮。
+- **完局统计**　在线版完成第六次回复时提交随机玩家编号、随机局号和结局编号。昵称和选择留在本机。离线版和局域网试玩包不提交统计。
 
 人物、公司情节和附件均为虚构，结果仅供游戏交流。
 
@@ -55,6 +58,6 @@
 
 **以下资料含剧透。** 在交互式评审页里，可推演不同选择、查看画像分布和下载示例卡。批注只保存在当前浏览器，可导出为 Markdown。
 
-[下载评审页](https://github.com/K130-dev/hr-simulator/blob/main/src/review.html?raw=true) · [剧情手册](docs/HR-Story-Review.pdf) · [24 张画像总览](docs/HR-Endings.png)
+[查看全部开局的结局分布（站点所有者）](https://hr-endings-review.xhpakashi.chatgpt.site/) · [下载评审页](https://github.com/K130-dev/hr-simulator/blob/main/src/review.html?raw=true) · [剧情手册](docs/HR-Story-Review.pdf) · [24 张画像总览](docs/HR-Endings.png)
 
 [项目交接](docs/HANDOFF.md) · [本地运行与打包](docs/DEVELOPMENT.md) · [版本记录](https://github.com/K130-dev/hr-simulator/releases)

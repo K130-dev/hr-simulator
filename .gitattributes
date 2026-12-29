@@ -2,3 +2,7 @@
 downloads/*.html -text -diff linguist-generated=true
 downloads/*.zip binary linguist-generated=true
 downloads/SHA256SUMS text eol=lf
+
+# Keep both published single-file pages byte-for-byte on all platforms.
+sites/hr-simulator-play/public/index.html -text -diff linguist-generated=true
+sites/hr-endings-review/dist/index.html -text -diff linguist-generated=true
