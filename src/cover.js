@@ -78,7 +78,7 @@ export function titleScreen(game, unlocked, sound, switching) {
 export function guide(name) {
   return `<div class="guide-person">${portrait(0)}<div><b>${escapeText(name||"你的工牌")}</b><p>你是上海办公室的 HR。</p></div></div>
     <p class="intro">选一位主角，输入名字或昵称，打卡上班。周一、周三、周五，各有两位同事找你。可以点开附件了解情况。回复后，下一条消息就会送达。已回复的消息可以随时回看。</p>
-    <p class="intro">周三和周五的第一条消息会接着上次的事聊。点聊天上方的回访提示，就能重温你上次的决定。留意员工信任、高层认可和自己的精力。反复协调双方会越来越累。</p>
+    <p class="intro">周三和周五的第一条消息会接着上次的事聊。想回看之前的回复，可以在聊天菜单里打开「决策记录」。留意员工信任、高层认可和自己的精力。反复协调双方会越来越累。</p>
     <p class="intro">每天收工时可以查看状态变化。周五收工后，点「查看我的 HR 终局」揭晓画像。共 ${profiles.length} 种画像，其中有 ${profiles.filter(p=>p.hidden).length} 种隐藏画像。</p>
     <p class="intro">两位主角都能解锁全部画像，选择角色不影响判定。分享卡会印上你的名字，建议使用昵称。存档只留在当前浏览器，同一设备上的玩家可以在图鉴里看到之前的名字。</p>
     <button class="primary" data-act="close">知道了</button>`

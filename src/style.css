@@ -103,13 +103,6 @@ input[type=search]{flex:1;color:var(--ink);font-size:14px;outline:none}
 .timestamp{display:flex;align-items:center;justify-content:center;padding:20px 0;font-size:13px;font-weight:500;color:#74736d;line-height:1.2;gap:12px}
 .timestamp::before,.timestamp::after{content:"";width:36px;border-top:1px solid #cbc8bf}
 .timestamp b{font-weight:600;color:#454141}
-#context:not(:empty){flex:none;background:var(--paper);padding:10px var(--pad);border-bottom:1px solid #d2ccdb}
-.linked{display:flex;max-width:900px;width:100%;margin:0 auto;background:#f0ebff;border-left:4px solid #7954ce;border-radius:5px 10px 10px 5px;padding:9px 12px;gap:10px;color:#503582;text-align:left}
-.linked:hover{background:#e7dfff}
-#conversation .linked{margin-bottom:16px}
-.context-body{flex:1}
-.context-line strong{display:flex;text-wrap:balance;align-items:center;gap:6px;font-size:14px}
-.last-choice{display:block;font-size:14px;color:#362b4a;margin-top:3px;line-height:1.5}
 .recap p.recap-sent{margin:10px 0 5px;background:#f0ebff;padding:7px 10px;border-radius:7px}
 .message{display:flex;gap:13px;align-items:flex-start}
 .message+.message{margin-top:20px}
@@ -381,10 +374,6 @@ dialog.result{max-width:min(91vw,825px)}
   .thread-tools{margin-left:auto;gap:0}
   .thread-tools svg{width:19px}
   #conversation{padding-bottom:16px}
-  #context:not(:empty){padding:6px var(--pad)}
-  .linked{padding:6px 8px;gap:5px}
-  .context-line strong,.last-choice{font-size:13px}
-  .context-line strong svg{display:none}
   .timestamp{font-size:12px;padding-block:14px}
   .message{gap:9px}
   .message+.message{margin-top:14px}
@@ -466,11 +455,7 @@ dialog.result{max-width:min(91vw,825px)}
   #inbox{display:none}
   .show-inbox #inbox{display:flex;position:fixed;inset:0;z-index:3;border:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
   .mobileonly{display:inline-flex}
-  main{flex:1;display:grid;grid-template-columns:55% 45%;grid-template-rows:54px auto minmax(0,1fr)}
-  #context:not(:empty){padding:4px 9px}
-  .linked{padding:5px 8px;gap:5px}
-  .context-line strong,.last-choice{font-size:12px}
-  .context-line strong svg{display:none}
+  main{flex:1;display:grid;grid-template-columns:55% 45%;grid-template-rows:54px minmax(0,1fr)}
   #contact{justify-content:flex-start;height:auto;padding:0 8px;margin:0;border-bottom:var(--border);gap:6px}
   .inbox-toggle{position:relative;width:29px}
   .inbox-toggle .badge{position:absolute;right:-2px;top:0;font-size:11px;min-width:16px;height:16px}
@@ -487,7 +472,7 @@ dialog.result{max-width:min(91vw,825px)}
   .attachment strong{font-size:13px}
   .attachment .ico{display:none}
   #conversation{padding-bottom:max(12px,env(safe-area-inset-bottom))}
-  #composer{grid-row:1/4;grid-column:2;border:0;border-left:var(--border);padding:12px 14px max(14px,env(safe-area-inset-bottom));overflow:auto;align-content:center}
+  #composer{grid-row:1/-1;grid-column:2;border:0;border-left:var(--border);padding:12px 14px max(14px,env(safe-area-inset-bottom));overflow:auto;align-content:center}
   .option{font-size:14px;min-height:44px;gap:7px;padding:7px 9px}
   .option .ico{display:none}
   .option b{width:23px;height:23px;font-size:15px}

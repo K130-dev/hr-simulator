@@ -266,11 +266,9 @@ function block(i,stage) {
   const choice=game.answers[i]
   const pending=choice===null
   const latest=lastIndex()===i
-  const history=sc.follows && !pending ? contextCard(sc) : ''
   const group=(stage>=1?bubble(sc.situation):'')+(stage>=2 && sc.file ? fileTile(sc.file,i):'')+(stage>=3?bubble(sc.ask):writing())
   return `<section id="block${i}">
     <div class="timestamp">${days[Math.floor(i/2)]} ${times[i]} <b>${sc.title}</b></div>
-    ${history}
     ${row(who,bubble(escapeText(sc.greeting)))}
     ${row(0,bubble(sc.ack))}
     ${row(who,group)}
@@ -278,22 +276,9 @@ function block(i,stage) {
   </section>`
 }
 
-// Keep the earlier decision visible while the player chooses, even when
-// automatic scrolling moves the start of the current conversation offscreen.
-function contextCard(sc) {
-  const i=sc.source,origin=eventAt(game,i),sent=origin.options[game.answers[i]]
-  return `<button data-act="linked" data-id="${i}" class="linked" aria-haspopup="dialog">
-    <span class="context-body"><span class="context-line">
-      <strong>${icon('history',15)}${reminder(sc)}</strong>
-    </span><span class="last-choice">你当时回复「${sent.label}」</span></span>${icon('next',17)}</button>`
-}
 function messages(stage=3,scroll=true) {
-  const pid=game.contact
-  const indices=threads(pid)
-  const html=indices.map(i=>block(i,i===active()?stage:3)).join('')
-  const i=active(),sc=i===undefined ? null : eventAt(game,i)
-  $('#context').innerHTML=sc?.follows ? contextCard(sc) : ''
-  $('#conversation').innerHTML=html
+  const current=active()
+  $('#conversation').innerHTML=threads(game.contact).map(i=>block(i,i===current?stage:3)).join('')
   if(scroll) bottom()
 }
 function bottom() {
@@ -494,14 +479,12 @@ function gallery() {
         ${icon('trophy',20)}</button>`).join('')
     }).join('')}</div>`, 'gallery')
 }
-function review(target=game, only=null) {
-  const history=decisions(target).filter(row=>only===null||row.index===only)
-  show(only===null?'决策记录':'前情回顾',history.length?`<div class="recap">${history.map(row=>
+function review() {
+  const history=decisions(game)
+  show('决策记录',history.length?`<div class="recap">${history.map(row=>
     `<article>${portrait(row.who)}<div><strong>${team[row.who].name} · ${row.title}</strong>
-      ${only===null?'':`<p>${escapeText(eventAt(target,row.index).greeting)}<br>我　${eventAt(target,row.index).ack}</p><p>${eventAt(target,row.index).situation}</p><p>${eventAt(target,row.index).ask}</p>`}
       <p class="recap-sent">你回复「${row.label}」</p><small>${priorities[row.choice]}　·　${days[Math.floor(row.index/2)]}</small>
-      <p class="response">${team[row.who].first}　${row.effect}</p></div></article>`).join('')}</div>
-      ${only===null?'':'<button class="primary" data-act="close">返回当前对话</button>'}`:
+      <p class="response">${team[row.who].first}　${row.effect}</p></div></article>`).join('')}</div>`:
     '<p class="intro">还没有做出决定。选择一条回复后，这里会记录同事的反馈。</p>')
 }
 function readFile(i) {
@@ -724,7 +707,6 @@ document.addEventListener('click',async e=>{
     case 'status':info();break
     case 'bio':bio(id);break
     case 'file':readFile(id);break
-    case 'linked':review(game,id);break
     case 'review':review();break
     case 'gallery':gallery();break
     case 'result':result(game);break
